@@ -64,7 +64,7 @@ models are not included; the app downloads them when asked.
 %autosetup
 
 %build
-%cmake -DCMAKE_INSTALL_PREFIX=%{appprefix} -DBUILD_TESTING=OFF -DCMAKE_INSTALL_RPATH=%{appprefix}/%{_lib} -DKOKO_DBUS_DOMAIN=gallery.farprince.github.io
+%cmake -DCMAKE_INSTALL_PREFIX=%{appprefix} -DBUILD_TESTING=OFF -DCMAKE_SKIP_INSTALL_RPATH=ON -DKOKO_DBUS_DOMAIN=gallery.farprince.github.io
 %cmake_build
 
 %install
