@@ -17,14 +17,16 @@ printf '[General]\nSavedFolders=file:%s\n' "$P/Trips/Munich" > $HOME/.config/kok
 export QT_FORCE_STDERR_LOGGING=1
 Xvfb :99 -screen 0 1400x900x24 >/dev/null 2>&1 & sleep 2; export DISPLAY=:99
 click() { xdotool mousemove $1 $2 click 1; sleep ${3:-3}; }
-shot() { import -window root $OUT/$1.png; pgrep -x koko >/dev/null && echo "alive after $1" || echo "APP DIED before $1"; }
+shot() { import -window root $OUT/$1.png; kill -0 $APP 2>/dev/null && echo "alive after $1" || echo "APP DIED before $1"; }
 start() {
-  (dbus-run-session -- env QT_QPA_PLATFORM=xcb gdb -batch -ex "handle SIGPIPE nostop noprint" -ex run -ex "bt 25" --args "$(command -v koko)" > $OUT/$1.log 2>&1 &)
+  dbus-run-session -- env QT_QPA_PLATFORM=xcb gdb -batch -ex "handle SIGPIPE nostop noprint" -ex run -ex "bt 25" --args "$(command -v koko)" > $OUT/$1.log 2>&1 &
+  RUN=$!
   sleep ${2:-25}
+  GDB=$(pgrep -P $RUN -x gdb); APP=$(pgrep -P $GDB -x koko)
   WID=$(xdotool search --onlyvisible --name . | head -1); xdotool windowsize $WID 1280 800; xdotool windowmove $WID 0 0; sleep 3
 }
 stop() {
-  pkill -TERM -x koko; sleep 3; pkill -KILL -x koko; sleep 1
+  kill -TERM $APP; sleep 3; kill -KILL $APP 2>/dev/null; sleep 1
   echo "===== LOG $1"; grep -v "binding.removal\|conflicting anchors\|object.connect" $OUT/$1.log | grep -v "^\[New Thread\|^\[Thread" | tail -40
 }
 
@@ -32,8 +34,8 @@ stop() {
 start faces
 click 100 193; click 416 147; shot f1-people-before
 click 1180 66; shot f2-dialog
-click 760 465 2; shot f3-after-click
-sleep 90; shot f4-after-scan
+click 1082 421 2; shot f3-after-click
+sleep 150; shot f4-after-scan
 ls -la $HOME/.local/share/koko/models
 python3 -I ci/db.py
 click 100 150; shot f5-person
@@ -42,6 +44,7 @@ stop faces
 # 2. trash, favorites with bookmarks
 start trash 15
 click 100 193; click 755 317 6; shot t1-trash
+xdotool mousemove 310 128 click 3; sleep 3; shot t2-trash-menu
 stop trash
 start fav 15
 click 100 193; click 1095 147 4; shot b1-favorites
@@ -56,7 +59,7 @@ stop settings
 
 # 4. video details, narrow viewer
 start video 15
-click 100 77; click 240 190 5; shot v1-video
+click 100 77; click 330 180 6; shot v1-video
 xdotool key i; sleep 5; shot v2-video-details
 stop video
 start narrow 15
@@ -66,6 +69,7 @@ xdotool key i; sleep 4; shot n2-details-700
 xdotool key i; sleep 2
 xdotool windowsize $WID 480 800; sleep 3; shot n3-viewer-480
 xdotool key i; sleep 4; shot n4-details-480
+xdotool key Escape; sleep 3; shot n5-viewer-480-closed
 stop narrow
 
 for f in $OUT/*.png; do echo "=====IMG $(basename $f .png)"; magick "$f" -crop 1280x800+0+0 -resize 800x -quality 55 jpg:- | base64; echo "=====END"; done

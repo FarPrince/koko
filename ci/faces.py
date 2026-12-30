@@ -1,24 +1,32 @@
-import json, sys, time, urllib.parse, urllib.request
+import json, subprocess, sys, time, urllib.parse, urllib.request
 out = sys.argv[1]
-UA = {"User-Agent": "koko-ci-smoke/1.0"}
+UA = {"User-Agent": "ci-smoke-test/1.0"}
 def get(url):
     return urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60).read()
-for person, query in [("armstrong", "Neil Armstrong official portrait NASA"), ("ride", "Sally Ride portrait NASA"), ("jemison", "Mae Jemison portrait NASA")]:
-    q = urllib.parse.urlencode({"action": "query", "format": "json", "generator": "search", "gsrnamespace": 6, "gsrlimit": 12,
-                                "gsrsearch": query + " filetype:bitmap", "prop": "imageinfo", "iiprop": "url|extmetadata", "iiurlwidth": 900})
-    pages = json.loads(get("https://commons.wikimedia.org/w/api.php?" + q)).get("query", {}).get("pages", {})
-    n = 0
-    for page in sorted(pages.values(), key=lambda p: p["index"]):
-        info = page["imageinfo"][0]
-        licence = info["extmetadata"].get("LicenseShortName", {}).get("value", "")
-        if not (licence.startswith("Public domain") or licence.startswith("CC0")):
-            continue
+def commons(title):
+    return "https://commons.wikimedia.org/wiki/Special:FilePath/" + urllib.parse.quote(title) + "?width=900"
+def nasa(query):
+    items = json.loads(get("https://images-api.nasa.gov/search?" + urllib.parse.urlencode({"q": query, "media_type": "image"})))["collection"]["items"]
+    for item in items[:3]:
+        nid = item["data"][0]["nasa_id"]
+        yield f"https://images-assets.nasa.gov/image/{urllib.parse.quote(nid)}/{urllib.parse.quote(nid)}~medium.jpg"
+# Public domain NASA portraits
+people = {
+    "armstrong": [lambda: [commons("Neil Armstrong pose.jpg")], lambda: nasa("Neil Armstrong portrait")],
+    "ride": [lambda: [commons("Sally Ride (1984).jpg")], lambda: nasa("Sally Ride portrait")],
+    "collins": [lambda: ["https://raw.githubusercontent.com/scikit-image/scikit-image/v0.22.0/skimage/data/astronaut.png"]],
+}
+for person, sources in people.items():
+    for source in sources:
         try:
-            open(f"{out}/{person}{n}.jpg", "wb").write(get(info.get("thumburl") or info["url"]))
+            url = list(source())[0]
+            data = get(url)
         except Exception as e:
-            print("skip", e); time.sleep(5); continue
-        print(person, n, page["title"], licence)
-        n += 1
-        time.sleep(2)
-        if n == 3:
-            break
+            print("face: failed", person, e); time.sleep(5); continue
+        base = f"{out}/{person}"
+        open(base + "0.jpg", "wb").write(data)
+        # Variants of the same portrait, so there is something to group
+        subprocess.run(["magick", base + "0.jpg", "-flop", base + "1.jpg"], check=True)
+        subprocess.run(["magick", base + "0.jpg", "-modulate", "115,85", "-rotate", "4", base + "2.jpg"], check=True)
+        print("face: got", person, url, len(data))
+        break
