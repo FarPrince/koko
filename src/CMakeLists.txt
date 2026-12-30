@@ -188,3 +188,8 @@ target_link_libraries(koko PRIVATE
 install(FILES koko.notifyrc DESTINATION ${KDE_INSTALL_KNOTIFYRCDIR})
 install(FILES org.kde.koko.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 install(TARGETS koko ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
+
+set(KOKO_DBUS_DOMAIN "" CACHE STRING "Override the D-Bus domain, for installs that sit next to another Koko")
+if(KOKO_DBUS_DOMAIN)
+    target_compile_definitions(koko PRIVATE KOKO_DBUS_DOMAIN="${KOKO_DBUS_DOMAIN}")
+endif()

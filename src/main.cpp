@@ -118,6 +118,10 @@ int main(int argc, char **argv)
         ImageStorage::reset();
     }
 
+#ifdef KOKO_DBUS_DOMAIN
+    // Keep a side-by-side install from handing its windows to another installed Koko
+    QCoreApplication::setOrganizationDomain(QStringLiteral(KOKO_DBUS_DOMAIN));
+#endif
     KDBusService service(KDBusService::Multiple);
 
     const QStringList locations = QStandardPaths::standardLocations(QStandardPaths::PicturesLocation);
@@ -147,7 +151,11 @@ int main(int argc, char **argv)
     QObject::connect(&tracker, &FileSystemTracker::initialScanComplete, FaceIndexer::instance(), &FaceIndexer::start);
 
     const auto sessionBusInterface = QDBusConnection::sessionBus().interface();
+#ifdef KOKO_DBUS_DOMAIN
+    const QString trackerServiceName = QStringLiteral("org.kde.koko.gallery.FileSystemTracker");
+#else
     const QString trackerServiceName = QStringLiteral("org.kde.koko.FileSystemTracker");
+#endif
     const QString imageDirLocation = locations.first();
 
     // Only permit one instance of the tracker per all instances of the application

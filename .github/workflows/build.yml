@@ -40,3 +40,35 @@ jobs:
         with:
           name: screenshots
           path: /tmp/shots
+
+  fedora-rpm:
+    runs-on: ubuntu-latest
+    container: fedora:45
+    steps:
+      - name: Tools
+        run: dnf install -y git rpm-build 'dnf5-command(builddep)' xorg-x11-server-Xvfb xorg-x11-xauth
+      - uses: actions/checkout@v4
+      - name: Install build requirements
+        run: dnf builddep -y packaging/koko-gallery.spec
+      - name: Build RPM
+        run: |
+          git config --global --add safe.directory "$PWD"
+          mkdir -p ~/rpmbuild/SOURCES
+          git archive --prefix=koko-gallery-26.12.0/ -o ~/rpmbuild/SOURCES/koko-gallery-26.12.0.tar.gz HEAD
+          rpmbuild -bb packaging/koko-gallery.spec
+          mkdir -p /tmp/rpm && cp ~/rpmbuild/RPMS/x86_64/koko-gallery-2*.rpm /tmp/rpm/
+      - name: Install it next to Fedora's koko and start it
+        run: |
+          dnf install -y /tmp/rpm/*.rpm koko dbus-daemon
+          rpm -q koko koko-gallery
+          echo "OpenCV requirements:"; rpm -q --requires koko-gallery | grep -i opencv
+          set +e
+          HOME=/tmp/h timeout 30 xvfb-run -a dbus-run-session -- env QT_FORCE_STDERR_LOGGING=1 koko-gallery > /tmp/run.log 2>&1
+          code=$?
+          cat /tmp/run.log
+          # 124 means it was still running when the timeout stopped it
+          test $code = 124 && ! grep -E "failed to load component|is not installed|koko-gallery.*error" /tmp/run.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: koko-gallery-fedora45-rpm
+          path: /tmp/rpm/*.rpm
