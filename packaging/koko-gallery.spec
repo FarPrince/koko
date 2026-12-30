@@ -41,6 +41,7 @@ BuildRequires:  cmake(KQuickImageEditor)
 BuildRequires:  cmake(exiv2)
 BuildRequires:  opencv-devel
 BuildRequires:  libxcb-devel
+BuildRequires:  xcb-util-devel
 
 # OpenCV's libraries are picked up automatically from the linked binary. These are the
 # QML modules and plugins loaded at run time.
