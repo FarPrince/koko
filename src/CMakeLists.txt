@@ -48,6 +48,9 @@ qt_add_library(koko_static STATIC
     faces/facemodels.cpp
 )
 
+# The generated QML type registrations include these headers by file name
+target_include_directories(koko_static PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/faces)
+
 find_package(OpenCV QUIET COMPONENTS core imgproc objdetect dnn)
 if(OpenCV_FOUND)
     target_compile_definitions(koko_static PUBLIC KOKO_HAVE_OPENCV)
