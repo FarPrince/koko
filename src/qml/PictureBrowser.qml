@@ -28,7 +28,7 @@ Item {
         if (!root.mainWindow) {
             return;
         }
-        root.mainWindow.pageStack.layers.push(Qt.resolvedUrl("mediaview/MediaViewPage.qml"), {
+        root.mainWindow.pageStack.layers.push(Qt.resolvedUrl("MediaViewPage.qml"), {
             navigationActions: root.navigationActions,
             mainWindow: root.mainWindow,
             gallerySortFilterProxyModel: proxyModel,

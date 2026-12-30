@@ -49,7 +49,7 @@ Requires:       qt6-qtlocation
 Requires:       qt6-qtmultimedia
 Requires:       kf6-kirigami
 Requires:       kf6-kirigami-addons
-Requires:       kf6-kirigami-app-components
+Requires:       kirigami-app-components
 Requires:       kf6-kitemmodels
 Requires:       kf6-qqc2-desktop-style
 Requires:       kf6-ki18n

@@ -32,8 +32,10 @@ click 755 147; sleep 4; shot 04-locations
 click 21 22
 click 416 147; shot 05-people
 click 21 22
-click 100 77; click 320 390; sleep 2; shot 06-viewer
-xdotool key Escape; sleep 2
+click 100 77; click 320 390; sleep 4; shot 06-viewer
+xdotool key i; sleep 3; shot 06b-details
+click 21 22
+sleep 2
 WID=$(xdotool search --onlyvisible --name "." | head -1)
 xdotool windowsize "$WID" 700 800; sleep 3; shot 07-medium
 xdotool windowsize "$WID" 480 800; sleep 3; shot 08-compact

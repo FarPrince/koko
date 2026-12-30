@@ -38,7 +38,7 @@ Kirigami.Page {
     property int pendingMediaViewIndex: -1
 
     function openMediaViewPage(url: url): void {
-        const mediaViewPage = page.mainWindow.pageStack.layers.push(Qt.resolvedUrl("../mediaview/MediaViewPage.qml"), {
+        const mediaViewPage = page.mainWindow.pageStack.layers.push(Qt.resolvedUrl("MediaViewPage.qml"), {
             navigationActions: page.navigationActions,
             mainWindow: page.mainWindow,
             gallerySortFilterProxyModel: proxyModel,

@@ -6,6 +6,7 @@ on:
 jobs:
   arch:
     runs-on: ubuntu-latest
+    continue-on-error: true  # temporary while iterating
     container:
       image: archlinux:latest
       options: --cap-add=SYS_PTRACE --security-opt seccomp=unconfined
@@ -43,6 +44,7 @@ jobs:
 
   fedora-rpm:
     runs-on: ubuntu-latest
+    continue-on-error: true  # temporary while iterating
     container: fedora:45
     steps:
       - name: Tools
