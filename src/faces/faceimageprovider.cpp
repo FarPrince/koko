@@ -42,7 +42,7 @@ QImage FaceImageProvider::requestImage(const QString &id, QSize *size, const QSi
     }
 
     QImageReader reader(face.imagePath);
-    reader.setAutoTransformEnabled(true);
+    reader.setAutoTransform(true);
     const QImage source = reader.read();
     if (source.isNull()) {
         return result;

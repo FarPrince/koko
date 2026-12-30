@@ -44,7 +44,7 @@ void FaceScanRunnable::run()
         }
         if (!storage->isScanned(path) && QFileInfo::exists(path)) {
             QImageReader reader(path);
-            reader.setAutoTransformEnabled(true);
+            reader.setAutoTransform(true);
             const QSize size = reader.size();
             if (size.isValid() && qMax(size.width(), size.height()) > 2048) {
                 reader.setScaledSize(size.scaled(2048, 2048, Qt::KeepAspectRatio));
