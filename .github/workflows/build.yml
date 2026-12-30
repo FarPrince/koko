@@ -16,6 +16,11 @@ jobs:
             kdbusaddons kguiaddons purpose kirigami-addons kquickimageeditor kdeclarative exiv2 opencv \
             kwidgetsaddons kitemviews kservice kcolorscheme kiconthemes kxmlgui \
             xorg-server-xvfb mesa qt6-tools
+      - name: Build kirigami-app-components
+        run: |
+          git clone --depth 1 https://github.com/KDE/kirigami-app-components /tmp/kac
+          cmake -S /tmp/kac -B /tmp/kac/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build /tmp/kac/build && cmake --install /tmp/kac/build
       - uses: actions/checkout@v4
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
