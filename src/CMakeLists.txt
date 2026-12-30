@@ -34,6 +34,12 @@ qt_add_library(koko_static STATIC
     filedialoghelper.cpp
     resizehelper.cpp
     cutfilehelper.cpp
+    faces/facedetector.h
+    faces/opencvfacedetector.h
+    faces/facestorage.h
+    faces/faceindexer.h
+    faces/faceimageprovider.h
+    faces/facemodels.h
     faces/facedetector.cpp
     faces/opencvfacedetector.cpp
     faces/facestorage.cpp
