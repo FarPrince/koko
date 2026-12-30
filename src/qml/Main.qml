@@ -52,7 +52,7 @@ Kirigami.ApplicationWindow {
         popHiddenPages: true
 
         columnView.columnResizeMode: Kirigami.ColumnView.SingleColumn
-        leftSidebar: sidebarLoader.item
+        leftSidebar: root.globalDrawer
     }
 
     minimumWidth: Kirigami.Units.gridUnit * 15
@@ -284,7 +284,6 @@ Kirigami.ApplicationWindow {
 
     // Navigation is handled by the adaptive Sidebar (rail/drawer) and BottomNavBar
     contextDrawer: null
-    globalDrawer: null
     wideScreen: isExpanded
 
     readonly property bool navigationVisible: pageStack.layers.depth < 2
@@ -292,6 +291,7 @@ Kirigami.ApplicationWindow {
     Loader {
         id: sidebarLoader
         active: !root.isCompact && root.navigationVisible
+        onItemChanged: root.globalDrawer = item
         sourceComponent: Sidebar {
             mainWindow: root
             navigationActions: root.navigationActions

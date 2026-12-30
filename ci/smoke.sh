@@ -22,7 +22,7 @@ Xvfb :99 -screen 0 1400x900x24 & sleep 2; export DISPLAY=:99
 sleep 25; xwininfo -root -tree | head -30; ps aux | grep -c '[k]oko'; head -80 "$OUT/koko.log"
 WID=$(xdotool search --onlyvisible --name "." | head -1)
 echo "window: $WID" ; xdotool windowsize "$WID" 1280 800 2>/dev/null; xdotool windowmove "$WID" 0 0 2>/dev/null; sleep 2
-shot() { import -window root "$OUT/$1.png"; }
+shot() { import -window root "$OUT/$1.png"; pgrep -x koko >/dev/null && echo "alive after $1" || echo "APP DIED before $1"; }
 shot 01-pictures-expanded
 xdotool mousemove 120 215 click 1; sleep 3; shot 02-folders      # second rail item (expanded drawer)
 xdotool mousemove 120 270 click 1; sleep 3; shot 03-collections
@@ -33,4 +33,4 @@ xdotool windowsize "$WID" 700 800; sleep 2; shot 05-medium
 xdotool windowsize "$WID" 480 800; sleep 2; shot 06-compact
 cp "$OUT/koko.log" /tmp/koko.log 2>/dev/null; tail -n 80 "$OUT/koko.log"
 
-for f in "$OUT"/0[14].png; do echo "=====IMG $(basename $f)"; magick "$f" -resize 1000x -quality 80 jpg:- | base64; echo "=====END"; done
+for f in "$OUT"/0*.png; do echo "=====IMG $(basename $f .png)"; magick "$f" -crop 1280x800+0+0 -resize 800x -quality 60 jpg:- | base64; echo "=====END"; done
