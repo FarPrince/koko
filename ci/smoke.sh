@@ -29,9 +29,9 @@ shot 01-pictures-expanded
 click 100 135; shot 02-folders
 click 100 193; shot 03-collections
 click 755 147; sleep 4; shot 04-locations
-xdotool key Escape; sleep 2
+click 21 22
 click 416 147; shot 05-people
-xdotool key Escape; sleep 2
+click 21 22
 click 100 77; click 420 230; sleep 2; shot 06-viewer
 xdotool key Escape; sleep 2
 WID=$(xdotool search --onlyvisible --name "." | head -1)

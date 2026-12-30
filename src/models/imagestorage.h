@@ -19,7 +19,7 @@ public:
     QGeoLocation location;
     QDateTime dateTime;
     QStringList tags;
-    bool favorite;
+    bool favorite = false;
 };
 
 class ImageStorage : public QObject

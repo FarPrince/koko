@@ -107,7 +107,7 @@ Kirigami.Page {
 
     GridLayout {
         anchors.fill: parent
-        columns: page.expanded ? 2 : 1
+        columns: page.expanded ? 3 : 1
         columnSpacing: 0
         rowSpacing: 0
 
@@ -177,10 +177,13 @@ Kirigami.Page {
                                 height: width
                                 color: Kirigami.Theme.highlightColor
 
-                                KokoThumbnails.ThumbnailItem {
+                                Image {
                                     anchors { fill: parent; margins: 3 }
-                                    fileItem: pin.previewItem
-                                    priority: 0
+                                    source: pin.previewItem.url
+                                    sourceSize: Qt.size(128, 128)
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                    autoTransform: true
                                 }
                             }
 

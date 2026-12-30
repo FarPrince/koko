@@ -39,7 +39,7 @@ Item {
     /// URLs of the selected tiles. Ctrl+click or long press toggles selection.
     property var selectedUrls: []
     readonly property bool selectionMode: selectedUrls.length > 0
-    readonly property int count: grouper.model ? grouper.model.rowCount() : 0
+    readonly property int count: grouper.groups.reduce((sum, group) => sum + group.count, 0)
     readonly property Item view: grid
 
     /// Emitted when a tile is opened. `row` is the row in `model`.
