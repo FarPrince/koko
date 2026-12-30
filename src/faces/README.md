@@ -11,7 +11,8 @@ Face recognition needs OpenCV (core, imgproc, objdetect, dnn, version 4.5.4 or n
 
 ## Models (not bundled)
 
-Download the two ONNX models from the OpenCV Zoo into `~/.local/share/koko/models/`
+The People page has a **Download face models** button that fetches both files when you ask for it.
+To do it by hand, download the two ONNX models from the OpenCV Zoo into `~/.local/share/koko/models/`
 (or any directory given by the `KOKO_FACE_MODEL_PATH` environment variable or the
 `faces/modelPath` QSettings key):
 

@@ -1,15 +1,15 @@
 name: build
 on:
   push:
-    branches: [feature/**]
+    branches: [main, feature/**]
+  pull_request:
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   arch:
     runs-on: ubuntu-latest
-    continue-on-error: true  # temporary while iterating
-    container:
-      image: archlinux:latest
-      options: --cap-add=SYS_PTRACE --security-opt seccomp=unconfined
+    container: archlinux:latest
     steps:
       - name: Install dependencies
         run: |
@@ -17,8 +17,7 @@ jobs:
             qt6-base qt6-declarative qt6-location qt6-positioning qt6-multimedia qt6-svg qt6-5compat \
             kirigami ki18n kio kfilemetadata kconfig kconfigwidgets kcoreaddons kcrash knotifications \
             kdbusaddons kguiaddons purpose kirigami-addons kquickimageeditor kdeclarative exiv2 opencv \
-            kwidgetsaddons kitemviews kservice kcolorscheme kiconthemes kxmlgui \
-            xorg-server-xvfb mesa qt6-tools imagemagick perl-image-exiftool qqc2-desktop-style breeze breeze-icons kio-extras ffmpeg xdotool xorg-xwd xorg-xwininfo dbus gdb procps-ng
+            kwidgetsaddons kitemviews kitemmodels kservice kcolorscheme kiconthemes kxmlgui qt6-tools
       - name: Build kirigami-app-components
         run: |
           git clone --depth 1 -b v1.1.1 https://github.com/KDE/kirigami-app-components /tmp/kac
@@ -28,23 +27,14 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
       - name: Build
-        run: cmake --build build -- -k 0
+        run: cmake --build build
       - name: Install
         run: cmake --install build
       - name: Test
         run: cd build && QT_QPA_PLATFORM=offscreen ctest --output-on-failure
-      - name: Smoke run and screenshots
-        if: always()
-        run: ./ci/smoke.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: screenshots
-          path: /tmp/shots
 
   fedora-rpm:
     runs-on: ubuntu-latest
-    continue-on-error: true  # temporary while iterating
     container: fedora:45
     steps:
       - name: Tools
@@ -63,7 +53,6 @@ jobs:
         run: |
           dnf install -y /tmp/rpm/*.rpm koko dbus-daemon
           rpm -q koko koko-gallery
-          dnf -q repoquery --whatprovides '*/org/kde/kirigami/settings/qmldir' 2>/dev/null
           echo "OpenCV requirements:"; rpm -q --requires koko-gallery | grep -i opencv
           set +e
           HOME=/tmp/h timeout 30 xvfb-run -a dbus-run-session -- env QT_FORCE_STDERR_LOGGING=1 koko-gallery > /tmp/run.log 2>&1

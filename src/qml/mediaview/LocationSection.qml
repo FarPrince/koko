@@ -48,6 +48,11 @@ ColumnLayout {
             name: "osm.useragent"
             value: "Koko"
         }
+        // Plain OpenStreetMap tiles, not the third party providers Qt lists by default
+        PluginParameter {
+            name: "osm.mapping.providersrepository.disabled"
+            value: true
+        }
     }
 
     Rectangle {
