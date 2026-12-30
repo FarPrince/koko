@@ -17,7 +17,7 @@ jobs:
             kirigami ki18n kio kfilemetadata kconfig kconfigwidgets kcoreaddons kcrash knotifications \
             kdbusaddons kguiaddons purpose kirigami-addons kquickimageeditor kdeclarative exiv2 opencv \
             kwidgetsaddons kitemviews kservice kcolorscheme kiconthemes kxmlgui \
-            xorg-server-xvfb mesa qt6-tools imagemagick perl-image-exiftool xdotool xorg-xwd xorg-xwininfo dbus gdb procps-ng
+            xorg-server-xvfb mesa qt6-tools imagemagick perl-image-exiftool qqc2-desktop-style breeze breeze-icons xdotool xorg-xwd xorg-xwininfo dbus gdb procps-ng
       - name: Build kirigami-app-components
         run: |
           git clone --depth 1 https://github.com/KDE/kirigami-app-components /tmp/kac

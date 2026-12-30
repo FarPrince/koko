@@ -16,11 +16,10 @@ mk ~/Pictures/Trips/Lisbon/d.jpg "2026:11:09 11:20:00" 38.722 -9.139 1200 800 "#
 mk ~/Pictures/Trips/Lisbon/e.jpg "2026:11:09 12:15:00" 38.723 -9.140 1200 800 "#ffd166"
 mk ~/Pictures/Family/f.jpg "2026:12:24 19:10:00" 53.551 9.993 1200 800 "#b8b8ff"
 mk ~/Pictures/Family/g.jpg "2026:12:24 19:18:00" "" "" 800 800 "#cde7b0"
-export QT_FORCE_STDERR_LOGGING=1 QT_QUICK_BACKEND=software QT_LOGGING_RULES="qt.qml.*=true;*.debug=false"
+export QT_QUICK_CONTROLS_STYLE=org.kde.desktop QT_FORCE_STDERR_LOGGING=1 QT_QUICK_BACKEND=software QT_LOGGING_RULES="qt.qml.*=true;*.debug=false"
 Xvfb :99 -screen 0 1400x900x24 & sleep 2; export DISPLAY=:99
 (dbus-run-session -- /usr/bin/env QT_QPA_PLATFORM=xcb koko > "$OUT/koko.log" 2>&1 &)
 sleep 25; xwininfo -root -tree | head -30; ps aux | grep -c '[k]oko'; head -80 "$OUT/koko.log"
-pid=$(pgrep -x koko | head -1); echo pid=$pid; gdb -p $pid -batch -ex 'thread apply all bt 15' 2>&1 | grep -v '^\[New\|^warning' | head -120
 WID=$(xdotool search --onlyvisible --name "." | head -1)
 echo "window: $WID" ; xdotool windowsize "$WID" 1280 800 2>/dev/null; xdotool windowmove "$WID" 0 0 2>/dev/null; sleep 2
 shot() { import -window root "$OUT/$1.png"; }
