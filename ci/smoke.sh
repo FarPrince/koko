@@ -38,7 +38,9 @@ click 1082 421 2; shot f3-after-click
 sleep 150; shot f4-after-scan
 ls -la $HOME/.local/share/koko/models
 python3 -I ci/db.py
-click 100 150; shot f5-person
+click 105 180 5; shot f5-person
+click 100 160 5; shot f6-person-viewer
+click 21 22 4; shot f7-back-to-person
 stop faces
 
 # 2. trash, favorites with bookmarks
@@ -61,6 +63,7 @@ stop settings
 start video 15
 click 100 77; click 330 180 6; shot v1-video
 xdotool key i; sleep 5; shot v2-video-details
+click 21 22 4; shot v3-back-from-viewer
 stop video
 start narrow 15
 click 250 390 5; shot n0-viewer
@@ -69,7 +72,8 @@ xdotool key i; sleep 4; shot n2-details-700
 xdotool key i; sleep 2
 xdotool windowsize $WID 480 800; sleep 3; shot n3-viewer-480
 xdotool key i; sleep 4; shot n4-details-480
-xdotool key Escape; sleep 3; shot n5-viewer-480-closed
+click 60 350 3; shot n5-viewer-480-drawer-closed
+xdotool key Escape; sleep 4; shot n6-back-at-480
 stop narrow
 
 for f in $OUT/*.png; do echo "=====IMG $(basename $f .png)"; magick "$f" -crop 1280x800+0+0 -resize 800x -quality 55 jpg:- | base64; echo "=====END"; done
