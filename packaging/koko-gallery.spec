@@ -69,6 +69,7 @@ models are not included; the app downloads them when asked.
 
 %install
 %cmake_install
+mkdir -p %{buildroot}%{_bindir} %{buildroot}%{_datadir}/applications
 cat > %{buildroot}%{_bindir}/koko-gallery <<'EOF'
 #!/bin/sh
 export XDG_DATA_DIRS="%{appprefix}/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
