@@ -34,4 +34,4 @@ xdotool windowsize "$WID" 700 800; sleep 2; shot 05-medium
 xdotool windowsize "$WID" 480 800; sleep 2; shot 06-compact
 cp "$OUT/koko.log" /tmp/koko.log 2>/dev/null; tail -n 80 "$OUT/koko.log"
 
-for f in "$OUT"/*.png; do echo "=====IMG $(basename $f)"; magick "$f" -resize 1000x -quality 80 jpg:- | base64; echo "=====END"; done
+for f in "$OUT"/0[14].png; do echo "=====IMG $(basename $f)"; magick "$f" -resize 1000x -quality 80 jpg:- | base64; echo "=====END"; done
