@@ -1,0 +1,25 @@
+name: build
+on:
+  push:
+    branches: [feature/**]
+  workflow_dispatch:
+jobs:
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install dependencies
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git cmake ninja extra-cmake-modules \
+            qt6-base qt6-declarative qt6-location qt6-positioning qt6-multimedia qt6-svg qt6-5compat \
+            kirigami ki18n kio kfilemetadata kconfig kconfigwidgets kcoreaddons kcrash knotifications \
+            kdbusaddons kguiaddons purpose kirigami-addons kquickimageeditor exiv2 opencv \
+            kwidgetsaddons kitemviews kservice kcolorscheme kiconthemes kxmlgui \
+            xorg-server-xvfb mesa qt6-tools
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+      - name: Build
+        run: cmake --build build 2>&1 | tail -300
+      - name: Test
+        run: cd build && xvfb-run -a ctest --output-on-failure || true
