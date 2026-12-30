@@ -106,6 +106,7 @@ ColumnLayout {
         onLoaded: {
             item.latitude = Qt.binding(() => root.extractor.latitude);
             item.longitude = Qt.binding(() => root.extractor.longitude);
+            item.placeName = Qt.binding(() => root.extractor.placeName);
         }
     }
 

@@ -50,6 +50,8 @@ class Exiv2Extractor : public QAbstractListModel
     Q_PROPERTY(QString mimeType READ mimeType NOTIFY filePathChanged)
     Q_PROPERTY(QString localPath READ localPath NOTIFY filePathChanged)
     Q_PROPERTY(bool hasLocation READ hasLocation NOTIFY filePathChanged)
+    /*! "City, Country" as the indexer resolved it, empty if unknown */
+    Q_PROPERTY(QString placeName READ placeName NOTIFY filePathChanged)
     Q_PROPERTY(double latitude READ gpsLatitude NOTIFY filePathChanged)
     Q_PROPERTY(double longitude READ gpsLongitude NOTIFY filePathChanged)
     Q_PROPERTY(QString cameraModel READ cameraModel NOTIFY filePathChanged)
@@ -95,6 +97,8 @@ public:
     {
         return m_dateTime;
     }
+
+    QString placeName() const;
 
     bool hasLocation() const
     {

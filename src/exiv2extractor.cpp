@@ -14,6 +14,7 @@
 #include <QDebug>
 #include <QFile>
 #include <QFileInfo>
+#include <QSqlQuery>
 #include <QImageReader>
 #include <QSize>
 #include <QStandardPaths>
@@ -644,4 +645,19 @@ void Exiv2Extractor::initPhotoSummary(const Exiv2::ExifData &data)
         parts << QString::number(d->toFloat(), 'g', 3) + u" mm"_s;
     }
     m_exposureSummary = parts.join(u"   "_s);
+}
+
+QString Exiv2Extractor::placeName() const
+{
+    QSqlQuery query;
+    query.prepare(QStringLiteral("SELECT locations.city, locations.state, locations.country "
+                                 "FROM files JOIN locations ON files.location = locations.id WHERE files.url = ?"));
+    query.addBindValue(m_filePath);
+    if (!query.exec() || !query.next()) {
+        return {};
+    }
+    const QString city = query.value(0).toString();
+    QStringList parts{city.isEmpty() ? query.value(1).toString() : city, query.value(2).toString()};
+    parts.removeAll(QString());
+    return parts.join(QStringLiteral(", "));
 }

@@ -50,25 +50,6 @@ ColumnLayout {
         }
     }
 
-    GeocodeModel {
-        id: geocoder
-        plugin: osmPlugin
-        query: root.coord
-        autoUpdate: true
-        onCountChanged: updateName()
-        onStatusChanged: updateName()
-
-        function updateName() {
-            if (status !== GeocodeModel.Ready || count < 1) {
-                root.placeName = "";
-                return;
-            }
-            const a = get(0).address;
-            const parts = [a.city, a.state, a.country].filter(s => s && s.length > 0);
-            root.placeName = parts.length > 0 ? parts.join(", ") : a.text;
-        }
-    }
-
     Rectangle {
         Layout.fillWidth: true
         Layout.preferredHeight: Kirigami.Units.gridUnit * 10
