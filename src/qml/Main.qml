@@ -157,7 +157,8 @@ Kirigami.ApplicationWindow {
         // Keep the navigation highlight in sync with what is shown
         switch (modelType) {
             case Koko.NavigationActions.FolderModel:
-                root.currentDestination = 1;
+                // Trash is opened from Collections, the other folders belong to Folders
+                root.currentDestination = String(path).startsWith("trash:") ? 2 : 1;
                 break;
             case Koko.NavigationActions.FavoritesModel:
             case Koko.NavigationActions.LocationModel:
