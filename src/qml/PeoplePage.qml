@@ -16,8 +16,25 @@ import org.kde.koko as Koko
 Kirigami.ScrollablePage {
     id: root
 
-    /*! Emitted when a person is activated; the host pushes PersonPage. */
-    signal personClicked(int personId, string personName)
+    property var navigationActions: null
+    property var mainWindow: null
+
+    function openPerson(personId: int, personName: string): void {
+        const component = Qt.createComponent("org.kde.koko", "PersonPage");
+        if (component.status === Component.Error) {
+            console.error(component.errorString());
+            return;
+        }
+        const created = component.createObject(root.mainWindow, {
+            personId: personId,
+            personName: personName,
+            mainWindow: root.mainWindow,
+            navigationActions: root.navigationActions
+        });
+        if (created) {
+            root.mainWindow.pageStack.layers.push(created);
+        }
+    }
 
     title: i18nc("@title", "People")
 
@@ -99,7 +116,12 @@ Kirigami.ScrollablePage {
             width: grid.cellWidth
             height: grid.cellHeight
 
-            onClicked: root.personClicked(personId, name)
+            onClicked: root.openPerson(personId, name)
+            onPressAndHold: {
+                contextMenu.personId = delegate.personId;
+                contextMenu.personName = delegate.name;
+                contextMenu.popup();
+            }
 
             contentItem: ColumnLayout {
                 spacing: Kirigami.Units.smallSpacing
@@ -135,16 +157,6 @@ Kirigami.ScrollablePage {
             TapHandler {
                 acceptedButtons: Qt.RightButton
                 onTapped: {
-                    contextMenu.personId = delegate.personId;
-                    contextMenu.personName = delegate.name;
-                    contextMenu.popup();
-                }
-            }
-            TapHandler {
-                acceptedButtons: Qt.LeftButton
-                gesturePolicy: TapHandler.ReleaseWithinBounds
-                longPressThreshold: 0.6
-                onLongPressed: {
                     contextMenu.personId = delegate.personId;
                     contextMenu.personName = delegate.name;
                     contextMenu.popup();
