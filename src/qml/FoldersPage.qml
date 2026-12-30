@@ -30,7 +30,8 @@ Kirigami.Page {
     property int refreshTick: 0
 
     title: i18nc("@title", "Folders")
-    padding: 0
+    padding: Kirigami.Units.largeSpacing
+    background: RoundedPanel {}
 
     actions: [
         Kirigami.Action {

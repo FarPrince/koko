@@ -37,9 +37,9 @@ Kirigami.OverlayDrawer {
     bottomPadding: 0
 
     readonly property var destinations: [
-        { icon: "view-preview", label: i18nc("@action:button Navigation destination", "Pictures") },
+        { icon: "image-x-generic-symbolic", label: i18nc("@action:button Navigation destination", "Pictures") },
         { icon: "folder-symbolic", label: i18nc("@action:button Navigation destination", "Folders") },
-        { icon: "collection-symbolic", label: i18nc("@action:button Navigation destination", "Collections") }
+        { icon: "view-grid-symbolic", label: i18nc("@action:button Navigation destination", "Collections") }
     ]
 
     contentItem: Item {
@@ -165,7 +165,7 @@ Kirigami.OverlayDrawer {
                             x: root.expanded ? icon.x + icon.width + Kirigami.Units.largeSpacing : 0
                             y: root.expanded ? 0 : pill.y + pill.height + Kirigami.Units.smallSpacing
                             width: root.expanded ? parent.width - x - Kirigami.Units.largeSpacing : parent.width
-                            height: root.expanded ? parent.height : implicitHeight
+                            height: root.expanded ? parent.height : Kirigami.Units.gridUnit
                         }
                     }
                 }

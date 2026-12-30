@@ -328,7 +328,7 @@ Kirigami.ApplicationWindow {
         pageStack.layers.pushEnter.enabled = false;
 
         if (Koko.GalleryOpenModel.mode === Koko.GalleryOpenModel.OpenNone) {
-            root.navigationActions.goHome();
+            root.openDestination(0);
         } else {
             root.openWith();
         }

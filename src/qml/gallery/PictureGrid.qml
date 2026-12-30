@@ -225,6 +225,14 @@ Item {
                         color: "white"
                     }
 
+                    Loader {
+                        id: durationLoader
+                        active: (tile.info.isVideo ?? false) && !tile.info.durationText
+                        sourceComponent: VideoDuration {
+                            source: tile.info.url
+                        }
+                    }
+
                     // Video duration badge
                     Rectangle {
                         visible: (tile.info.isVideo ?? false)
@@ -244,7 +252,7 @@ Item {
                             }
                             Controls.Label {
                                 visible: text.length > 0
-                                text: tile.info.durationText ?? ""
+                                text: tile.info.durationText || (durationLoader.item?.text ?? "")
                                 color: "white"
                                 font: Kirigami.Theme.smallFont
                             }

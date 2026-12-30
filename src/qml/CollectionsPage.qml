@@ -27,6 +27,7 @@ Kirigami.Page {
     property int favoriteCount: 0
 
     title: i18nc("@title", "Collections")
+    background: RoundedPanel {}
 
     function openPage(name: string, pageTitle: string): void {
         if (!page.mainWindow) {

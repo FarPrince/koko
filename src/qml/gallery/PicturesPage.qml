@@ -32,7 +32,8 @@ Kirigami.Page {
     property url currentUrl
 
     title: i18nc("@title", "Pictures")
-    padding: 0
+    padding: Kirigami.Units.largeSpacing
+    background: Koko.RoundedPanel {}
 
     property int pendingMediaViewIndex: -1
 

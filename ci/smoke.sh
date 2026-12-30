@@ -15,6 +15,7 @@ mk ~/Pictures/Trips/Munich/c.jpg "2026:12:28 17:02:00" 48.139 11.574 1200 800 "#
 mk ~/Pictures/Trips/Lisbon/d.jpg "2026:11:09 11:20:00" 38.722 -9.139 1200 800 "#f7c6d9"
 mk ~/Pictures/Trips/Lisbon/e.jpg "2026:11:09 12:15:00" 38.723 -9.140 1200 800 "#ffd166"
 mk ~/Pictures/Family/f.jpg "2026:12:24 19:10:00" 53.551 9.993 1200 800 "#b8b8ff"
+ffmpeg -loglevel error -y -f lavfi -i testsrc=size=640x360:rate=30 -t 5 ~/Pictures/Family/clip.mp4
 mk ~/Pictures/Family/g.jpg "2026:12:24 19:18:00" "" "" 800 800 "#cde7b0"
 export QT_QUICK_CONTROLS_STYLE=org.kde.desktop QT_FORCE_STDERR_LOGGING=1 QT_QUICK_BACKEND=software QT_LOGGING_RULES="qt.qml.*=true;*.debug=false"
 Xvfb :99 -screen 0 1400x900x24 & sleep 2; export DISPLAY=:99
@@ -23,14 +24,19 @@ sleep 25; xwininfo -root -tree | head -30; ps aux | grep -c '[k]oko'; head -80 "
 WID=$(xdotool search --onlyvisible --name "." | head -1)
 echo "window: $WID" ; xdotool windowsize "$WID" 1280 800 2>/dev/null; xdotool windowmove "$WID" 0 0 2>/dev/null; sleep 2
 shot() { import -window root "$OUT/$1.png"; pgrep -x koko >/dev/null && echo "alive after $1" || echo "APP DIED before $1"; }
+click() { xdotool mousemove $1 $2 click 1; sleep 3; }
 shot 01-pictures-expanded
-xdotool mousemove 120 215 click 1; sleep 3; shot 02-folders      # second rail item (expanded drawer)
-xdotool mousemove 120 270 click 1; sleep 3; shot 03-collections
-xdotool mousemove 120 160 click 1; sleep 3
-xdotool mousemove 500 300 click 1; sleep 3; shot 04-viewer
-xdotool key Escape; sleep 1
-xdotool windowsize "$WID" 700 800; sleep 2; shot 05-medium
-xdotool windowsize "$WID" 480 800; sleep 2; shot 06-compact
+click 100 135; shot 02-folders
+click 100 193; shot 03-collections
+click 755 147; sleep 4; shot 04-locations
+xdotool key Escape; sleep 2
+click 416 147; shot 05-people
+xdotool key Escape; sleep 2
+click 100 77; click 420 230; sleep 2; shot 06-viewer
+xdotool key Escape; sleep 2
+WID=$(xdotool search --onlyvisible --name "." | head -1)
+xdotool windowsize "$WID" 700 800; sleep 3; shot 07-medium
+xdotool windowsize "$WID" 480 800; sleep 3; shot 08-compact
 cp "$OUT/koko.log" /tmp/koko.log 2>/dev/null; tail -n 80 "$OUT/koko.log"
 
 for f in "$OUT"/0*.png; do echo "=====IMG $(basename $f .png)"; magick "$f" -crop 1280x800+0+0 -resize 800x -quality 60 jpg:- | base64; echo "=====END"; done

@@ -26,7 +26,7 @@ Loader {
             position: Kirigami.NavigationTabBar.Footer
             actions: [
                 Kirigami.Action {
-                    icon.name: "view-preview"
+                    icon.name: "image-x-generic-symbolic"
                     text: i18nc("@action:button Navigation destination", "Pictures")
                     checked: root.mainWindow.currentDestination === 0
                     onTriggered: root.mainWindow.openDestination(0)
@@ -38,7 +38,7 @@ Loader {
                     onTriggered: root.mainWindow.openDestination(1)
                 },
                 Kirigami.Action {
-                    icon.name: "collection-symbolic"
+                    icon.name: "view-grid-symbolic"
                     text: i18nc("@action:button Navigation destination", "Collections")
                     checked: root.mainWindow.currentDestination === 2
                     onTriggered: root.mainWindow.openDestination(2)

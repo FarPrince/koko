@@ -105,6 +105,7 @@ ecm_add_qml_module(koko_static
 ecm_target_qml_sources(koko_static SOURCES
     qml/gallery/GalleryPage.qml
     qml/gallery/PictureGrid.qml
+    qml/gallery/VideoDuration.qml
     qml/gallery/PicturesPage.qml
     qml/gallery/GalleryDelegate.qml
     qml/gallery/GalleryInlineStatusBar.qml
@@ -145,6 +146,7 @@ ecm_target_qml_sources(koko_static SOURCES
     qml/FavoritesPage.qml
     qml/PictureBrowser.qml
     qml/FolderMosaic.qml
+    qml/RoundedPanel.qml
     qml/PeoplePage.qml
     qml/PersonPage.qml
     qml/ShareAction.qml
