@@ -20,6 +20,7 @@ export QT_QUICK_BACKEND=software QT_LOGGING_RULES="qt.qml.*=true;*.debug=false"
 Xvfb :99 -screen 0 1400x900x24 & sleep 2; export DISPLAY=:99
 (dbus-run-session -- /usr/bin/env QT_QPA_PLATFORM=xcb koko > "$OUT/koko.log" 2>&1 &)
 sleep 25; xwininfo -root -tree | head -30; ps aux | grep -c '[k]oko'; head -50 "$OUT/koko.log"
+pid=$(pgrep -x koko | head -1); echo pid=$pid; gdb -p $pid -batch -ex 'thread apply all bt 15' 2>&1 | grep -v '^\[New\|^warning' | head -120
 WID=$(xdotool search --onlyvisible --name "." | head -1)
 echo "window: $WID" ; xdotool windowsize "$WID" 1280 800 2>/dev/null; xdotool windowmove "$WID" 0 0 2>/dev/null; sleep 2
 shot() { import -window root "$OUT/$1.png"; }
