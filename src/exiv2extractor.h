@@ -45,6 +45,17 @@ class Exiv2Extractor : public QAbstractListModel
     Q_PROPERTY(int rating READ rating WRITE setRating NOTIFY filePathChanged)
     Q_PROPERTY(QString comment READ comment WRITE setComment NOTIFY filePathChanged)
     Q_PROPERTY(QStringList tags READ tags WRITE setTags NOTIFY filePathChanged)
+    Q_PROPERTY(QDateTime dateTime READ dateTime NOTIFY filePathChanged)
+    Q_PROPERTY(QString dateTimeText READ dateTimeText NOTIFY filePathChanged)
+    Q_PROPERTY(QString mimeType READ mimeType NOTIFY filePathChanged)
+    Q_PROPERTY(QString localPath READ localPath NOTIFY filePathChanged)
+    Q_PROPERTY(bool hasLocation READ hasLocation NOTIFY filePathChanged)
+    Q_PROPERTY(double latitude READ gpsLatitude NOTIFY filePathChanged)
+    Q_PROPERTY(double longitude READ gpsLongitude NOTIFY filePathChanged)
+    Q_PROPERTY(QString cameraModel READ cameraModel NOTIFY filePathChanged)
+    Q_PROPERTY(QString exposureSummary READ exposureSummary NOTIFY filePathChanged)
+    Q_PROPERTY(QString resolutionText READ resolutionText NOTIFY filePathChanged)
+    Q_PROPERTY(QString fileSizeText READ fileSizeText NOTIFY filePathChanged)
 
 public:
     enum ExtraRoles {
@@ -83,6 +94,37 @@ public:
     QDateTime dateTime() const
     {
         return m_dateTime;
+    }
+
+    bool hasLocation() const
+    {
+        return m_latitude != 0.0 && m_longitude != 0.0;
+    }
+    QString dateTimeText() const;
+    QString mimeType() const
+    {
+        return m_item.mimetype();
+    }
+    QString localPath() const
+    {
+        return m_filePath;
+    }
+    QString cameraModel() const
+    {
+        return m_cameraModel;
+    }
+    // e.g. "f/1.8  1/120 s  ISO 100  26 mm"
+    QString exposureSummary() const
+    {
+        return m_exposureSummary;
+    }
+    QString resolutionText() const
+    {
+        return m_resolutionText;
+    }
+    QString fileSizeText() const
+    {
+        return m_fileSizeText;
     }
 
     bool favorite() const
@@ -130,11 +172,16 @@ private:
     int m_rating;
     QString m_comment;
     QStringList m_tags;
+    QString m_cameraModel;
+    QString m_exposureSummary;
+    QString m_resolutionText;
+    QString m_fileSizeText;
 
     bool m_error;
 
     void initGeneralGroup(const KFileItem &item);
     void initExiv2Image(const Exiv2::Image *image);
+    void initPhotoSummary(const Exiv2::ExifData &data);
 
     QList<MetaInfoEntry> m_entries;
 };

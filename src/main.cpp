@@ -32,6 +32,8 @@
 #include <iostream>
 
 #include "checkerboardimageprovider.h"
+#include "faces/faceindexer.h"
+#include "faces/faceimageprovider.h"
 #include "colorschemer.h"
 #include "filemenumanager.h"
 #include "filesystemtracker.h"
@@ -142,6 +144,8 @@ int main(int argc, char **argv)
     QObject::connect(&tracker, &FileSystemTracker::imageRemoved, &processor, &Koko::Processor::removeFile);
     QObject::connect(&tracker, &FileSystemTracker::initialScanComplete, &processor, &Koko::Processor::initialScanCompleted);
 
+    QObject::connect(&tracker, &FileSystemTracker::initialScanComplete, FaceIndexer::instance(), &FaceIndexer::start);
+
     const auto sessionBusInterface = QDBusConnection::sessionBus().interface();
     const QString trackerServiceName = QStringLiteral("org.kde.koko.FileSystemTracker");
     const QString imageDirLocation = locations.first();
@@ -169,6 +173,7 @@ int main(int argc, char **argv)
     QQmlApplicationEngine engine;
     KLocalization::setupLocalizedContext(&engine);
     engine.addImageProvider("checkerboard", new CheckerboardImageProvider);
+    engine.addImageProvider(QStringLiteral("faces"), new FaceImageProvider);
 
     const auto openModel = engine.singletonInstance<GalleryOpenModel *>("org.kde.koko", "GalleryOpenModel");
     openModel->updateOpenItems(directoryUrls);

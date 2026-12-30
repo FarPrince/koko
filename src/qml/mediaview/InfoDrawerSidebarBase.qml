@@ -84,6 +84,11 @@ Flickable {
         spacing: Kirigami.Units.smallSpacing
         width: parent.width
 
+        DetailsSummary {
+            Layout.fillWidth: true
+            extractor: flickable.extractor
+        }
+
         Repeater {
             model: ExivFilterModel {
                 sourceModel: flickable.extractor
@@ -92,6 +97,10 @@ Flickable {
             delegate: FormCard.FormTextDelegate {
                 required property string label
                 required property string displayName
+                required property string key
+
+                // Already shown in the Details summary above
+                visible: ["General.Name", "General.LocalPath", "General.Created", "General.Size", "General.ImageSize", "General.Location"].indexOf(key) < 0
 
                 text: i18nc("@label %1 is a translated title e.g. 'Date Created'", "%1:", label)
                 description: displayName

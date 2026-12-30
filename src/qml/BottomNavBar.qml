@@ -1,6 +1,5 @@
 /*
- * SPDX-FileCopyrightText: Copyright 2021 Devin Lin <espidev@gmail.com>
- * SPDX-FileCopyrightText: Copyright 2021 Mikel Johnson <mikel5764@gmail.com>
+ * SPDX-FileCopyrightText: 2026 FarPrince
  *
  * SPDX-License-Identifier: LGPL-2.0-or-later
  */
@@ -9,34 +8,16 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import org.kde.kirigami as Kirigami
-import org.kde.kirigami.actioncollection as AC
-import org.kde.koko as Koko
 
+// Bottom navigation bar, only shown in the compact window size class (< 600px)
 Loader {
     id: root
-
-    enum Category {
-        Pictures,
-        Videos,
-        Favorites,
-        Places
-    }
-
-    property int lastCategoryRequested: BottomNavBar.Category.Pictures // tracks last page selected
 
     required property Kirigami.ApplicationWindow mainWindow
 
     height: active ? implicitHeight : 0
-    active: Kirigami.Settings.isMobile && !mainWindow.wideScreen && mainWindow.pageStack.layers.depth < 2;
+    active: mainWindow.isCompact && mainWindow.pageStack.layers.depth < 2
     sourceComponent: bottomNavBar
-
-    Connections {
-        target: root.mainWindow
-
-        function onPlacesOpened(): void {
-            root.lastCategoryRequested = BottomNavBar.Category.Places
-        }
-    }
 
     Component {
         id: bottomNavBar
@@ -45,32 +26,22 @@ Loader {
             position: Kirigami.NavigationTabBar.Footer
             actions: [
                 Kirigami.Action {
-                    id: picturesAction
-
-                    text: i18nc("@action:button Navigation entry in sidebar", "Pictures")
-                    AC.ActionCollection.collection: "org.kde.koko.navigation"
-                    AC.ActionCollection.action: "place_pictures"
+                    icon.name: "view-preview"
+                    text: i18nc("@action:button Navigation destination", "Pictures")
+                    checked: root.mainWindow.currentDestination === 0
+                    onTriggered: root.mainWindow.openDestination(0)
                 },
                 Kirigami.Action {
-                    id: videosAction
-
-                    text: i18nc("@action:button Navigation entry in sidebar", "Videos")
-                    visible: Koko.Config.mediaTypes === Koko.Config.ImagesAndVideos
-                    AC.ActionCollection.collection: "org.kde.koko.navigation"
-                    AC.ActionCollection.action: "place_videos"
+                    icon.name: "folder-symbolic"
+                    text: i18nc("@action:button Navigation destination", "Folders")
+                    checked: root.mainWindow.currentDestination === 1
+                    onTriggered: root.mainWindow.openDestination(1)
                 },
                 Kirigami.Action {
-                    id: favoritesAction
-
-                    text: i18nc("@action:button Navigation entry in sidebar", "Favorites")
-                    AC.ActionCollection.collection: "org.kde.koko.navigation"
-                    AC.ActionCollection.action: "place_favorites"
-                },
-                Kirigami.Action {
-                    icon.name: "compass-symbolic"
-                    text: i18n("Places")
-                    checked: !picturesAction.checked && !videosAction.checked && !favoritesAction.checked
-                    onTriggered: root.mainWindow.openPlacesPage();
+                    icon.name: "collection-symbolic"
+                    text: i18nc("@action:button Navigation destination", "Collections")
+                    checked: root.mainWindow.currentDestination === 2
+                    onTriggered: root.mainWindow.openDestination(2)
                 }
             ]
         }

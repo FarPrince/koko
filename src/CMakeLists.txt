@@ -34,7 +34,20 @@ qt_add_library(koko_static STATIC
     filedialoghelper.cpp
     resizehelper.cpp
     cutfilehelper.cpp
+    faces/facedetector.cpp
+    faces/opencvfacedetector.cpp
+    faces/facestorage.cpp
+    faces/faceindexer.cpp
+    faces/faceimageprovider.cpp
+    faces/facemodels.cpp
 )
+
+find_package(OpenCV QUIET COMPONENTS core imgproc objdetect dnn)
+if(OpenCV_FOUND)
+    target_compile_definitions(koko_static PUBLIC KOKO_HAVE_OPENCV)
+    target_include_directories(koko_static PRIVATE ${OpenCV_INCLUDE_DIRS})
+    target_link_libraries(koko_static PUBLIC ${OpenCV_LIBS})
+endif()
 
 target_link_libraries(koko_static PUBLIC
     photos_models_static
@@ -57,6 +70,7 @@ target_link_libraries(koko_static PUBLIC
     KF6::GuiAddons
     LibExiv2::LibExiv2
     KQuickImageEditor
+    Qt::Location
 )
 
 if(Qt6PrintSupport_FOUND)
@@ -80,6 +94,8 @@ ecm_add_qml_module(koko_static
 
 ecm_target_qml_sources(koko_static SOURCES
     qml/gallery/GalleryPage.qml
+    qml/gallery/PictureGrid.qml
+    qml/gallery/PicturesPage.qml
     qml/gallery/GalleryDelegate.qml
     qml/gallery/GalleryInlineStatusBar.qml
     qml/gallery/GalleryContextMenu.qml
@@ -95,6 +111,10 @@ ecm_target_qml_sources(koko_static SOURCES
     qml/mediaview/InfoDrawer.qml
     qml/mediaview/InfoDrawerSidebarBase.qml
     qml/mediaview/InfoSidebar.qml
+    qml/mediaview/DetailsSummary.qml
+    qml/mediaview/PeopleRow.qml
+    qml/mediaview/LocationSection.qml
+    qml/mediaview/VideoDetails.qml
     qml/mediaview/MediaMetadataPage.qml
     qml/mediaview/TagInput.qml
 
@@ -109,7 +129,14 @@ ecm_target_qml_sources(koko_static SOURCES
     qml/ActionCollection.qml
     qml/BottomNavBar.qml
     qml/Main.qml
-    qml/PlacesPage.qml
+    qml/FoldersPage.qml
+    qml/CollectionsPage.qml
+    qml/LocationsPage.qml
+    qml/FavoritesPage.qml
+    qml/PictureBrowser.qml
+    qml/FolderMosaic.qml
+    qml/PeoplePage.qml
+    qml/PersonPage.qml
     qml/ShareAction.qml
     qml/ShareDialog.qml
     qml/ShareMenu.qml

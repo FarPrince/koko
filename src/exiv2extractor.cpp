@@ -284,6 +284,10 @@ void Exiv2Extractor::extract(const QString &filePath)
     m_rating = 0;
     m_comment = {};
     m_tags = {};
+    m_cameraModel.clear();
+    m_exposureSummary.clear();
+    m_resolutionText.clear();
+    m_fileSizeText.clear();
     m_filePath = filePath;
     m_item = KFileItem(QUrl::fromLocalFile(m_filePath));
 
@@ -387,6 +391,16 @@ void Exiv2Extractor::extract(const QString &filePath)
     }
 
     initExiv2Image(image.get());
+    initPhotoSummary(data);
+
+    if (m_width > 0 && m_height > 0) {
+        m_resolutionText = i18nc("@item:intable %1 is the image width, %2 is the image height, %3 is the number of megapixels",
+                                 "%1 × %2 (%3\u202FMP)",
+                                 QString::number(m_width),
+                                 QString::number(m_height),
+                                 QString::number(m_width * m_height / 1000000.0, 'f', 1));
+    }
+    m_fileSizeText = KIO::convertSize(m_item.size());
 
     endResetModel();
 
@@ -571,4 +585,63 @@ void Exiv2Extractor::initExiv2Image(const Exiv2::Image *image)
 ExivFilterModel::ExivFilterModel()
 {
     connect(Config::self(), &Config::MetadataToDisplayChanged, this, &ExivFilterModel::invalidate);
+}
+
+QString Exiv2Extractor::dateTimeText() const
+{
+    QDateTime dt = m_dateTime;
+    if (dt.isNull()) {
+        dt = m_item.time(KFileItem::ModificationTime);
+    }
+    if (dt.isNull()) {
+        return {};
+    }
+    // Date and time on one line
+    return QLocale().toString(dt, QLocale::LongFormat);
+}
+
+void Exiv2Extractor::initPhotoSummary(const Exiv2::ExifData &data)
+{
+    auto find = [&data](const char *key) -> const Exiv2::Exifdatum * {
+        try {
+            const auto it = data.findKey(Exiv2::ExifKey(key));
+            return it != data.end() ? &*it : nullptr;
+        } catch (const std::exception &) {
+            return nullptr;
+        }
+    };
+    auto text = [&find](const char *key) {
+        const auto *d = find(key);
+        return d ? QString::fromUtf8(d->toString().c_str()).trimmed() : QString();
+    };
+
+    QString make = text("Exif.Image.Make");
+    QString model = text("Exif.Image.Model");
+    if (!make.isEmpty() && !model.startsWith(make, Qt::CaseInsensitive)) {
+        model = make + u' ' + model;
+    }
+    m_cameraModel = model.trimmed();
+
+    QStringList parts;
+    if (const auto *d = find("Exif.Photo.FNumber")) {
+        parts << u"f/"_s + QString::number(d->toFloat(), 'g', 3);
+    }
+    if (const auto *d = find("Exif.Photo.ExposureTime")) {
+        const auto r = d->toRational();
+        if (r.first > 0 && r.second > 0) {
+            if (r.first < r.second) {
+                parts << u"1/"_s + QString::number(qRound(double(r.second) / r.first)) + u" s"_s;
+            } else {
+                parts << QString::number(double(r.first) / r.second, 'g', 3) + u" s"_s;
+            }
+        }
+    }
+    const QString iso = text("Exif.Photo.ISOSpeedRatings");
+    if (!iso.isEmpty()) {
+        parts << u"ISO "_s + iso;
+    }
+    if (const auto *d = find("Exif.Photo.FocalLength")) {
+        parts << QString::number(d->toFloat(), 'g', 3) + u" mm"_s;
+    }
+    m_exposureSummary = parts.join(u"   "_s);
 }

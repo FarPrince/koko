@@ -20,7 +20,8 @@ import org.kde.photos.thumbnails as KokoThumbnails
 Kirigami.ApplicationWindow {
     id: root
 
-    readonly property int sidebarWidth: Kirigami.Units.gridUnit * 14
+    // 80px navigation rail (medium) / 232px navigation drawer (expanded)
+    readonly property int sidebarWidth: isExpanded ? 232 : 80
 
     property QtObject navigationActions: Koko.NavigationActions {}
 
@@ -51,8 +52,7 @@ Kirigami.ApplicationWindow {
         popHiddenPages: true
 
         columnView.columnResizeMode: Kirigami.ColumnView.SingleColumn
-        columnView.onVisibleChanged: root.updateGlobalDrawer()
-        leftSidebar: root.globalDrawer
+        leftSidebar: sidebarLoader.item
     }
 
     minimumWidth: Kirigami.Units.gridUnit * 15
@@ -69,38 +69,77 @@ Kirigami.ApplicationWindow {
         return root.pageStack.currentItem as Kirigami.Page;
     }
 
-    function openPlacesPage(): void {
-        if (placesView === null) {
-            const component = Qt.createComponent("org.kde.koko", "PlacesPage");
-            if (component.status === Component.Error) {
-                console.error(component.errorString());
-                return;
-            }
+    // Material 3 window size classes
+    readonly property bool isCompact: width < 600
+    readonly property bool isMedium: width >= 600 && width < 840
+    readonly property bool isExpanded: width >= 840
+    readonly property string sizeClass: isCompact ? "compact" : (isMedium ? "medium" : "expanded")
 
-            const page = component.createObject(root, {
-                title: i18nc("@title", "Places"),
-                navigationActions: root.navigationActions,
-                mainWindow: root
-            });
+    // Currently selected top level destination (0 Pictures, 1 Folders, 2 Collections)
+    property int currentDestination: 0
 
-            placesView = switchApplicationPage(page);
-        } else {
-            switchApplicationPage(placesView);
+    property var picturesPage: null
+    property var foldersPage: null
+    property var collectionsPage: null
+
+    function createDestinationPage(name: string, pageTitle: string, initialProperties: var): Kirigami.Page {
+        const component = Qt.createComponent("org.kde.koko", name);
+        if (component.status === Component.Error) {
+            console.error(component.errorString());
+            return null;
         }
-        placesOpened();
+        const page = component.createObject(root, Object.assign({ title: pageTitle }, initialProperties ?? {}));
+        if (!page) {
+            return null;
+        }
+        // These are optional: only assigned when the page declares them
+        if ("navigationActions" in page) {
+            page.navigationActions = root.navigationActions;
+        }
+        if ("mainWindow" in page) {
+            page.mainWindow = root;
+        }
+        return page as Kirigami.Page;
     }
 
-    function updateGlobalDrawer(): void {
-        if (globalDrawer) {
-            globalDrawer.drawerOpen = !globalDrawer.modal;
+    function openDestination(destination: int): void {
+        switch (destination) {
+        case 0: // Pictures
+            if (root.picturesPage === null) {
+                root.picturesPage = root.createDestinationPage("PicturesPage", i18nc("@title", "Pictures"), {
+                    navigationActions: root.navigationActions,
+                    mainWindow: root
+                });
+            }
+            if (root.picturesPage) {
+                root.picturesPage = root.switchApplicationPage(root.picturesPage);
+            }
+            break;
+        case 1: // Folders
+            if (root.foldersPage === null) {
+                root.foldersPage = root.createDestinationPage("FoldersPage", i18nc("@title", "Folders"), {});
+            }
+            if (root.foldersPage) {
+                root.foldersPage = root.switchApplicationPage(root.foldersPage);
+            }
+            break;
+        case 2: // Collections
+            if (root.collectionsPage === null) {
+                root.collectionsPage = root.createDestinationPage("CollectionsPage", i18nc("@title", "Collections"), {});
+            }
+            if (root.collectionsPage) {
+                root.collectionsPage = root.switchApplicationPage(root.collectionsPage);
+            }
+            break;
+        default:
+            return;
         }
+        root.currentDestination = destination;
     }
 
     signal settingsOpened(bool isPage)
-    signal placesOpened()
 
     property var galleryPage: null
-    property var placesView: null
 
     Connections {
         target: root.navigationActions
@@ -112,6 +151,20 @@ Kirigami.ApplicationWindow {
 
     function navigate(modelType, path): void {
         let targetModel;
+
+        // Keep the navigation highlight in sync with what is shown
+        switch (modelType) {
+            case Koko.NavigationActions.FolderModel:
+                root.currentDestination = 1;
+                break;
+            case Koko.NavigationActions.FavoritesModel:
+            case Koko.NavigationActions.LocationModel:
+            case Koko.NavigationActions.TagsModel:
+                root.currentDestination = 2;
+                break;
+            default:
+                root.currentDestination = 0;
+        }
 
         switch (modelType) {
             case Koko.NavigationActions.OpenModel:
@@ -229,27 +282,21 @@ Kirigami.ApplicationWindow {
         }
     }
 
-    contextDrawer: Kirigami.Settings.isMobile ? contextDrawerComponent.createObject(root) : null
-    wideScreen: width >= root.pageStack.defaultColumnWidth + root.sidebarWidth
+    // Navigation is handled by the adaptive Sidebar (rail/drawer) and BottomNavBar
+    contextDrawer: null
+    globalDrawer: null
+    wideScreen: isExpanded
 
-    Component {
-        id: contextDrawerComponent
-
-        Kirigami.ContextDrawer {}
-    }
+    readonly property bool navigationVisible: pageStack.layers.depth < 2
 
     Loader {
-        onItemChanged: root.globalDrawer = item
-        active: !Kirigami.Settings.isMobile || root.wideScreen
-        onActiveChanged: {
-            if (item) {
-                updateGlobalDrawer();
-            }
-        }
+        id: sidebarLoader
+        active: !root.isCompact && root.navigationVisible
         sourceComponent: Sidebar {
             mainWindow: root
             navigationActions: root.navigationActions
             sidebarWidth: root.sidebarWidth
+            expanded: root.isExpanded
         }
     }
 

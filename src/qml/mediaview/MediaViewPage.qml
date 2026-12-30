@@ -1251,11 +1251,14 @@ Kirigami.Page {
         }
     }
 
-    // Information sidebar & drawer (mobile)
+    // Permanent Details pane on wide windows (>= 840px), slide-over drawer otherwise
+    readonly property bool useInfoSidebar: !Kirigami.Settings.isMobile && root.width >= 840
+
+    // Information sidebar & drawer (narrow windows / mobile)
     Row {
         id: infoSideBar
 
-        readonly property bool shouldShow: !Kirigami.Settings.isMobile && root.mainWindow.controlsVisible && infoAction.checked
+        readonly property bool shouldShow: root.useInfoSidebar && root.mainWindow.controlsVisible && infoAction.checked
 
         anchors {
             top: parent.top
@@ -1281,7 +1284,7 @@ Kirigami.Page {
             id: infoSidebarLoader
 
             height: parent.height
-            width: Math.min(Kirigami.Units.gridUnit * 14, root.width / 2)
+            width: Math.min(Kirigami.Units.gridUnit * 20, root.width / 2)
 
             active: visible
             sourceComponent: InfoSidebar {
@@ -1296,7 +1299,7 @@ Kirigami.Page {
         id: infoDrawerLoader
         anchors.fill: parent
 
-        active: Kirigami.Settings.isMobile && infoAction.checked
+        active: !root.useInfoSidebar && infoAction.checked
         visible: active
 
         sourceComponent: InfoDrawer {

@@ -28,6 +28,14 @@ add_library(photos_models_static STATIC
     gallerylocationmodel.cpp
     galleryallimagesmodel.cpp
     galleryallimagesmodel.h
+    picturegrouper.h
+    picturegrouper.cpp
+    galleryfoldertreemodel.h
+    galleryfoldertreemodel.cpp
+    galleryurllistmodel.h
+    galleryurllistmodel.cpp
+    galleryplacesmodel.h
+    galleryplacesmodel.cpp
 )
 
 target_link_libraries(photos_models_static PUBLIC
@@ -41,6 +49,7 @@ target_link_libraries(photos_models_static PUBLIC
     KF6::KIOGui
     KF6::CoreAddons
     KF6::I18n
+    LibExiv2::LibExiv2
 )
 
 ecm_add_qml_module(photos_models_static
