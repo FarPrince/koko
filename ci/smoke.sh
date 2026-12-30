@@ -19,7 +19,7 @@ mk ~/Pictures/Family/g.jpg "2026:12:24 19:18:00" "" "" 800 800 "#cde7b0"
 export QT_QUICK_BACKEND=software QT_LOGGING_RULES="qt.qml.*=true;*.debug=false"
 Xvfb :99 -screen 0 1400x900x24 & sleep 2; export DISPLAY=:99
 (dbus-run-session -- /usr/bin/env QT_QPA_PLATFORM=xcb koko > "$OUT/koko.log" 2>&1 &)
-sleep 25; ps aux | grep -c '[k]oko'; head -50 "$OUT/koko.log"
+sleep 25; xwininfo -root -tree | head -30; ps aux | grep -c '[k]oko'; head -50 "$OUT/koko.log"
 WID=$(xdotool search --onlyvisible --name "." | head -1)
 echo "window: $WID" ; xdotool windowsize "$WID" 1280 800 2>/dev/null; xdotool windowmove "$WID" 0 0 2>/dev/null; sleep 2
 shot() { import -window root "$OUT/$1.png"; }
@@ -32,3 +32,5 @@ xdotool key Escape; sleep 1
 xdotool windowsize "$WID" 700 800; sleep 2; shot 05-medium
 xdotool windowsize "$WID" 480 800; sleep 2; shot 06-compact
 cp "$OUT/koko.log" /tmp/koko.log 2>/dev/null; tail -n 80 "$OUT/koko.log"
+
+for f in "$OUT"/*.png; do echo "=====IMG $(basename $f)"; magick "$f" -resize 1000x -quality 80 jpg:- | base64; echo "=====END"; done
