@@ -14,6 +14,8 @@ Kirigami.Page {
 
     required property int personId
     property string personName: ""
+    property var navigationActions: null
+    property var mainWindow: null
 
     readonly property alias imagesModel: imagesModel
 
@@ -42,10 +44,35 @@ Kirigami.Page {
         id: peopleModel // used for rename()
     }
 
-    // Reuse the Pictures grid so sizing/selection behave like the rest of the gallery.
-    PictureGrid {
+    property list<url> imageUrls: []
+
+    function refreshUrls(): void {
+        const urls = [];
+        for (let row = 0; row < imagesModel.count; row++) {
+            urls.push(imagesModel.data(imagesModel.index(row, 0), Qt.UserRole + 1)); // UrlRole
+        }
+        root.imageUrls = urls;
+    }
+
+    Connections {
+        target: imagesModel
+        function onCountChanged(): void {
+            root.refreshUrls();
+        }
+    }
+    Component.onCompleted: refreshUrls()
+
+    Koko.GalleryUrlListModel {
+        id: pictures
+        urls: root.imageUrls
+    }
+
+    // The same grid and viewer as the rest of the gallery
+    PictureBrowser {
         anchors.fill: parent
-        model: imagesModel
+        sourceModel: pictures
+        mainWindow: root.mainWindow
+        navigationActions: root.navigationActions
     }
 
     Kirigami.PlaceholderMessage {

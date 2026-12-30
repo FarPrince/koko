@@ -156,7 +156,7 @@ Kirigami.Page {
 
             visible: currentFileInfo.writable && ((listView.currentItem && listView.currentItem.type === Koko.FileInfo.RasterImageType) || (imagePlaceholder && imagePlaceholder.type === Koko.FileInfo.RasterImageType))
             enabled: visible && listView.currentItem?.url === root.url && listView.currentItem.canEdit
-                && mainWindow.pageStack.layers.depth < 3
+                && mainWindow.pageStack.layers.currentItem === root
             onTriggered: {
                 if (!editAction.enabled) {
                     return;
@@ -500,7 +500,10 @@ Kirigami.Page {
         if (root.mainWindow.footer) {
             root.mainWindow.footer.visible = true;
         }
-        root.mainWindow.globalDrawer.enabled = true;
+        // The sidebar is unloaded while this page covers it, and in compact windows
+        if (root.mainWindow.globalDrawer) {
+            root.mainWindow.globalDrawer.enabled = true;
+        }
         root.mainWindow.pageStack.layers.pop();
     }
 
