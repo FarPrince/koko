@@ -209,10 +209,24 @@ Item {
                         color: Kirigami.Theme.alternateBackgroundColor
                     }
 
+                    // Pictures fill their tile; the thumbnail stays underneath for videos and for
+                    // formats Image cannot read
                     KokoThumbnails.ThumbnailItem {
                         anchors.fill: parent
+                        visible: picture.status !== Image.Ready
                         fileItem: tile.info.fileItem
                         priority: tile.row
+                        opacity: tile.selected ? 0.65 : 1
+                    }
+
+                    Image {
+                        id: picture
+                        anchors.fill: parent
+                        source: (tile.info.isVideo ?? false) ? "" : (tile.info.url ?? "")
+                        sourceSize.width: 512
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        autoTransform: true
                         opacity: tile.selected ? 0.65 : 1
                     }
 
