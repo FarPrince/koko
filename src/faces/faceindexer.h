@@ -12,6 +12,7 @@
 #include <QtQml/qqmlregistration.h>
 #include <atomic>
 
+class QNetworkAccessManager;
 class QQmlEngine;
 class QJSEngine;
 
@@ -47,6 +48,12 @@ class FaceIndexer : public QObject
     Q_PROPERTY(bool available READ available NOTIFY availableChanged)
     Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY availableChanged)
     Q_PROPERTY(QString modelDirectory READ modelDirectory CONSTANT)
+    /*! True when Koko was built with OpenCV, so downloading the models makes sense. */
+    Q_PROPERTY(bool canDownloadModels READ canDownloadModels CONSTANT)
+    Q_PROPERTY(bool downloading READ downloading NOTIFY downloadChanged)
+    /*! 0..1 */
+    Q_PROPERTY(qreal downloadProgress READ downloadProgress NOTIFY downloadChanged)
+    Q_PROPERTY(QString downloadError READ downloadError NOTIFY downloadChanged)
 
 public:
     explicit FaceIndexer(QObject *parent = nullptr);
@@ -60,6 +67,13 @@ public:
     bool available() const { return m_available; }
     QString statusMessage() const { return m_status; }
     QString modelDirectory() const;
+    bool canDownloadModels() const;
+    bool downloading() const { return m_downloading; }
+    qreal downloadProgress() const { return m_downloadProgress; }
+    QString downloadError() const { return m_downloadError; }
+
+    /*! Downloads the two OpenCV Zoo model files into modelDirectory(). Only call this when the user asked for it. */
+    Q_INVOKABLE void downloadModels();
 
     /*! Scans every image known to ImageStorage that has not been scanned yet. */
     Q_INVOKABLE void start();
@@ -73,9 +87,17 @@ Q_SIGNALS:
     void runningChanged();
     void progressChanged();
     void availableChanged();
+    void downloadChanged();
 
 private:
     void checkAvailability();
+    void downloadNext();
+    QNetworkAccessManager *m_nam = nullptr;
+    QStringList m_downloadQueue;
+    int m_downloadTotal = 0;
+    bool m_downloading = false;
+    qreal m_downloadProgress = 0;
+    QString m_downloadError;
     QThreadPool m_pool;
     std::atomic_bool m_cancel{false};
     bool m_running = false;

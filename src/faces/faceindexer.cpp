@@ -10,7 +10,12 @@
 
 #include "../models/imagestorage.h"
 
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
+#include <QNetworkRequest>
 #include <QImageReader>
 #include <QQmlEngine>
 
@@ -86,6 +91,90 @@ FaceIndexer *FaceIndexer::create(QQmlEngine *, QJSEngine *)
 QString FaceIndexer::modelDirectory() const
 {
     return FaceDetector::modelDirectory();
+}
+
+bool FaceIndexer::canDownloadModels() const
+{
+    return FaceDetector::openCvSupport();
+}
+
+static const QStringList s_modelUrls = {
+    QStringLiteral("https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"),
+    QStringLiteral("https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx"),
+};
+
+void FaceIndexer::downloadModels()
+{
+    if (m_downloading || !canDownloadModels()) {
+        return;
+    }
+    if (!QDir().mkpath(FaceDetector::modelDirectory())) {
+        m_downloadError = tr("Could not create %1").arg(FaceDetector::modelDirectory());
+        Q_EMIT downloadChanged();
+        return;
+    }
+    if (!m_nam) {
+        m_nam = new QNetworkAccessManager(this);
+    }
+    m_downloadQueue.clear();
+    for (const QString &url : s_modelUrls) {
+        if (!QFileInfo::exists(FaceDetector::modelDirectory() + QLatin1Char('/') + QUrl(url).fileName())) {
+            m_downloadQueue << url;
+        }
+    }
+    m_downloadTotal = m_downloadQueue.size();
+    m_downloadError.clear();
+    m_downloadProgress = 0;
+    m_downloading = m_downloadTotal > 0;
+    Q_EMIT downloadChanged();
+    downloadNext();
+}
+
+void FaceIndexer::downloadNext()
+{
+    if (m_downloadQueue.isEmpty()) {
+        m_downloading = false;
+        m_downloadProgress = 1;
+        Q_EMIT downloadChanged();
+        checkAvailability();
+        if (m_available) {
+            start();
+        }
+        return;
+    }
+    const QUrl url(m_downloadQueue.takeFirst());
+    const QString target = FaceDetector::modelDirectory() + QLatin1Char('/') + url.fileName();
+    QNetworkRequest request(url);
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    auto *reply = m_nam->get(request);
+    const int done = m_downloadTotal - m_downloadQueue.size() - 1;
+    connect(reply, &QNetworkReply::downloadProgress, this, [this, done](qint64 received, qint64 total) {
+        const qreal part = total > 0 ? qreal(received) / total : 0;
+        m_downloadProgress = (done + part) / m_downloadTotal;
+        Q_EMIT downloadChanged();
+    });
+    connect(reply, &QNetworkReply::finished, this, [this, reply, target]() {
+        reply->deleteLater();
+        if (reply->error() != QNetworkReply::NoError) {
+            m_downloadError = tr("Download failed: %1").arg(reply->errorString());
+            m_downloading = false;
+            m_downloadQueue.clear();
+            Q_EMIT downloadChanged();
+            return;
+        }
+        QFile file(target + QStringLiteral(".part"));
+        if (!file.open(QIODevice::WriteOnly) || file.write(reply->readAll()) < 0) {
+            m_downloadError = tr("Could not write %1").arg(target);
+            m_downloading = false;
+            m_downloadQueue.clear();
+            Q_EMIT downloadChanged();
+            return;
+        }
+        file.close();
+        QFile::remove(target);
+        file.rename(target);
+        downloadNext();
+    });
 }
 
 void FaceIndexer::checkAvailability()

@@ -44,7 +44,40 @@ Kirigami.ScrollablePage {
         position: Kirigami.InlineMessage.Position.Header
         text: Koko.FaceIndexer.available
             ? i18nc("@info", "Scanning for faces: %1 of %2", Koko.FaceIndexer.processed, Koko.FaceIndexer.total)
-            : Koko.FaceIndexer.statusMessage
+            : (Koko.FaceIndexer.downloadError || Koko.FaceIndexer.statusMessage)
+        actions: [
+            Kirigami.Action {
+                visible: Koko.FaceIndexer.canDownloadModels && !Koko.FaceIndexer.available && !Koko.FaceIndexer.downloading
+                text: i18nc("@action:button", "Download face models…")
+                icon.name: "download-symbolic"
+                onTriggered: downloadDialog.open()
+            }
+        ]
+    }
+
+    Kirigami.PromptDialog {
+        id: downloadDialog
+        title: i18nc("@title:window", "Download face models?")
+        subtitle: i18nc("@info", "Koko will download two small face recognition models (about 40 MB in total) from the OpenCV Zoo on GitHub into %1. Photos never leave your computer.", Koko.FaceIndexer.modelDirectory)
+        standardButtons: Kirigami.Dialog.Cancel
+        customFooterActions: [
+            Kirigami.Action {
+                text: i18nc("@action:button", "Download")
+                icon.name: "download-symbolic"
+                onTriggered: {
+                    Koko.FaceIndexer.downloadModels();
+                    downloadDialog.close();
+                }
+            }
+        ]
+    }
+
+    Kirigami.InlineMessage {
+        parent: root.overlay
+        visible: Koko.FaceIndexer.downloading
+        type: Kirigami.MessageType.Information
+        position: Kirigami.InlineMessage.Position.Header
+        text: i18nc("@info", "Downloading face models: %1%", Math.round(Koko.FaceIndexer.downloadProgress * 100))
     }
 
     GridView {

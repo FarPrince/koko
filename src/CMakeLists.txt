@@ -71,6 +71,7 @@ target_link_libraries(koko_static PUBLIC
     LibExiv2::LibExiv2
     KQuickImageEditor
     Qt::Location
+    Qt::Network
 )
 
 if(Qt6PrintSupport_FOUND)

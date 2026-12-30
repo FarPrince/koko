@@ -26,9 +26,40 @@ Kirigami.Page {
         id: favorites
     }
 
+    // Folders the user bookmarked (Koko.Config.savedFolders), shown above the favorite pictures
+    readonly property var bookmarkedFolders: Koko.Config.savedFolders
+
+    Flow {
+        id: bookmarks
+        visible: page.bookmarkedFolders.length > 0
+        anchors {
+            top: parent.top
+            left: parent.left
+            right: parent.right
+            margins: visible ? Kirigami.Units.largeSpacing : 0
+        }
+        spacing: Kirigami.Units.smallSpacing
+
+        Repeater {
+            model: page.bookmarkedFolders
+            Controls.Button {
+                required property string modelData
+                icon.name: "bookmark-new-symbolic"
+                text: decodeURIComponent(modelData).split("/").filter(part => part.length > 0).pop() ?? modelData
+                onClicked: page.mainWindow.navigate(Koko.NavigationActions.FolderModel, modelData.replace("file:/", "file:///"))
+            }
+        }
+    }
+
     PictureBrowser {
         id: browser
-        anchors.fill: parent
+        anchors {
+            top: bookmarks.visible ? bookmarks.bottom : parent.top
+            topMargin: bookmarks.visible ? Kirigami.Units.smallSpacing : 0
+            left: parent.left
+            right: parent.right
+            bottom: parent.bottom
+        }
         sourceModel: favorites
         mainWindow: page.mainWindow
         navigationActions: page.navigationActions
@@ -37,9 +68,9 @@ Kirigami.Page {
     Kirigami.PlaceholderMessage {
         anchors.centerIn: parent
         width: parent.width - Kirigami.Units.gridUnit * 4
-        visible: browser.count === 0
+        visible: browser.count === 0 && !bookmarks.visible
         icon.name: "starred-symbolic"
         text: i18nc("@info:placeholder", "No favorites yet")
-        explanation: i18nc("@info:placeholder", "Pictures you mark as favorite will appear here")
+        explanation: i18nc("@info:placeholder", "Pictures you mark as favorite, and folders you bookmark, will appear here")
     }
 }
