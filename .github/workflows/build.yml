@@ -21,7 +21,7 @@ jobs:
             xorg-server-xvfb mesa qt6-tools imagemagick perl-image-exiftool qqc2-desktop-style breeze breeze-icons kio-extras ffmpeg xdotool xorg-xwd xorg-xwininfo dbus gdb procps-ng
       - name: Build kirigami-app-components
         run: |
-          git clone --depth 1 https://github.com/KDE/kirigami-app-components /tmp/kac
+          git clone --depth 1 -b v1.1.1 https://github.com/KDE/kirigami-app-components /tmp/kac
           cmake -S /tmp/kac -B /tmp/kac/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_INSTALL_PREFIX=/usr
           cmake --build /tmp/kac/build && cmake --install /tmp/kac/build
       - uses: actions/checkout@v4

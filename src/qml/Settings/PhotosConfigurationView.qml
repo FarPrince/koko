@@ -5,32 +5,37 @@ import QtQuick
 
 import org.kde.koko as Koko
 import org.kde.kirigami as Kirigami
-import org.kde.kirigami.settings as KirigamiSettings
+import org.kde.kirigamiaddons.settings as KirigamiSettings
 
-KirigamiSettings.SettingsView {
+KirigamiSettings.ConfigurationView {
     id: root
 
     modules: [
-        KirigamiSettings.SettingsModule {
+        KirigamiSettings.ConfigurationModule {
             moduleId: "general"
-            name: i18nc("@action:button", "General")
+            text: i18nc("@action:button", "General")
             icon.name: "photo-symbolic"
-            page: Koko.GeneralConfigPage {}
+            page: () => Qt.createComponent("org.kde.koko", "GeneralConfigPage")
         },
-        KirigamiSettings.ShortcutsSettingsModule {
-            allowModifierlessShortcuts: true
+        KirigamiSettings.ConfigurationModule {
+            moduleId: "shortcuts"
+            text: i18nc("@action:button", "Keyboard Shortcuts")
+            icon.name: "configure-shortcuts-symbolic"
+            visible: !Kirigami.Settings.isMobile
+            page: () => Qt.createComponent("org.kde.kirigami.actioncollection", "ShortcutsEditor")
+            initialProperties: () => ({ allowModifierlessShortcuts: true })
         },
-        KirigamiSettings.SettingsModule {
+        KirigamiSettings.ConfigurationModule {
             moduleId: "about"
-            name: i18n("About Photos")
+            text: i18n("About Photos")
             icon.name: "help-about-symbolic"
             page: () => Qt.createComponent("org.kde.kirigamiaddons.formcard", "AboutPage")
             category: i18nc("@title:group", "About")
             visible: Kirigami.Settings.isMobile
         },
-        KirigamiSettings.SettingsModule {
+        KirigamiSettings.ConfigurationModule {
             moduleId: "aboutkde"
-            name: i18n("About KDE")
+            text: i18n("About KDE")
             icon.name: "kde-symbolic"
             page: () => Qt.createComponent("org.kde.kirigamiaddons.formcard", "AboutKDEPage")
             category: i18nc("@title:group", "About")

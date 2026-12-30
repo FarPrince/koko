@@ -19,7 +19,7 @@ ffmpeg -loglevel error -y -f lavfi -i testsrc=size=640x360:rate=30 -t 5 ~/Pictur
 mk ~/Pictures/Family/g.jpg "2026:12:24 19:18:00" "" "" 800 800 "#cde7b0"
 export QT_QUICK_CONTROLS_STYLE=org.kde.desktop QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="qt.qml.*=true;*.debug=false"
 Xvfb :99 -screen 0 1400x900x24 & sleep 2; export DISPLAY=:99
-(dbus-run-session -- /usr/bin/env QT_QPA_PLATFORM=xcb koko > "$OUT/koko.log" 2>&1 &)
+(dbus-run-session -- /usr/bin/env QT_QPA_PLATFORM=xcb gdb -batch -ex "handle SIGPIPE nostop noprint" -ex run -ex "bt 30" --args "$(command -v koko)" > "$OUT/koko.log" 2>&1 &)
 sleep 25; xwininfo -root -tree | head -30; ps aux | grep -c '[k]oko'; head -80 "$OUT/koko.log"
 WID=$(xdotool search --onlyvisible --name "." | head -1)
 echo "window: $WID" ; xdotool windowsize "$WID" 1280 800 2>/dev/null; xdotool windowmove "$WID" 0 0 2>/dev/null; sleep 2
@@ -40,6 +40,6 @@ sleep 2
 WID=$(xdotool search --onlyvisible --name "." | head -1)
 xdotool windowsize "$WID" 700 800; sleep 3; shot 07-medium
 xdotool windowsize "$WID" 480 800; sleep 3; shot 08-compact
-cp "$OUT/koko.log" /tmp/koko.log 2>/dev/null; tail -n 80 "$OUT/koko.log"
+cp "$OUT/koko.log" /tmp/koko.log 2>/dev/null; grep -v "binding.removal" "$OUT/koko.log" | tail -n 80
 
 for f in "$OUT"/0*.png; do echo "=====IMG $(basename $f .png)"; magick "$f" -crop 1280x800+0+0 -resize 800x -quality 60 jpg:- | base64; echo "=====END"; done
