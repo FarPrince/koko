@@ -57,6 +57,12 @@ Kirigami.Page {
         }
     }
 
+    function openTrash(): void {
+        if (page.navigationActions) {
+            page.navigationActions.navigate(Koko.NavigationActions.FolderModel, Qt.url("trash:/"));
+        }
+    }
+
     Koko.GalleryFavoritesModel {
         id: favorites
         onModelReset: page.favoriteCount = rowCount()
@@ -180,6 +186,14 @@ Kirigami.Page {
             visible: Koko.Config.mediaTypes === Koko.Config.ImagesAndVideos
             accent: Kirigami.Theme.linkColor
             onClicked: page.openVideos()
+        }
+
+        CollectionCard {
+            iconName: "user-trash-symbolic"
+            heading: i18nc("@title", "Trash")
+            subtitle: i18nc("@info", "Deleted pictures you can restore")
+            accent: Kirigami.Theme.neutralTextColor
+            onClicked: page.openTrash()
         }
     }
 }
