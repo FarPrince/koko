@@ -29,6 +29,13 @@ Kirigami.Page {
     // Folders the user bookmarked (Koko.Config.savedFolders), shown above the favorite pictures
     readonly property var bookmarkedFolders: Koko.Config.savedFolders
 
+    // This page sits on a layer above the gallery, so it has to be popped for the folder to show
+    function openFolder(url: string): void {
+        const window = page.mainWindow;
+        window.navigate(Koko.NavigationActions.FolderModel, url);
+        window.pageStack.layers.pop();
+    }
+
     Flow {
         id: bookmarks
         visible: page.bookmarkedFolders.length > 0
@@ -46,7 +53,7 @@ Kirigami.Page {
                 required property string modelData
                 icon.name: "bookmark-new-symbolic"
                 text: decodeURIComponent(modelData).split("/").filter(part => part.length > 0).pop() ?? modelData
-                onClicked: page.mainWindow.navigate(Koko.NavigationActions.FolderModel, modelData.replace("file:/", "file:///"))
+                onClicked: page.openFolder(modelData.replace("file:/", "file:///"))
             }
         }
     }
