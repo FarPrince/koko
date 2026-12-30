@@ -13,7 +13,7 @@ jobs:
           pacman -Syu --noconfirm --needed base-devel git cmake ninja extra-cmake-modules \
             qt6-base qt6-declarative qt6-location qt6-positioning qt6-multimedia qt6-svg qt6-5compat \
             kirigami ki18n kio kfilemetadata kconfig kconfigwidgets kcoreaddons kcrash knotifications \
-            kdbusaddons kguiaddons purpose kirigami-addons kquickimageeditor exiv2 opencv \
+            kdbusaddons kguiaddons purpose kirigami-addons kquickimageeditor kdeclarative exiv2 opencv \
             kwidgetsaddons kitemviews kservice kcolorscheme kiconthemes kxmlgui \
             xorg-server-xvfb mesa qt6-tools
       - uses: actions/checkout@v4
