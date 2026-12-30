@@ -1,10 +1,11 @@
 #!/bin/bash
 # Starts Koko on a virtual display with generated sample photos and takes screenshots of each view.
 set -x
+export PATH=$PATH:/usr/bin/vendor_perl
 OUT=${OUT:-/tmp/shots}; mkdir -p "$OUT" ~/Pictures/Trips/Munich ~/Pictures/Trips/Lisbon ~/Pictures/Family
 i=0
 mk() { # file date lat lon w h color
-  convert -size ${6}x${7} gradient:"$8"-"#223355" -fill white -pointsize 60 -gravity center -annotate 0 "$(basename $1)" "$1"
+  magick -size ${5}x${6} gradient:"$7"-"#223355" -fill white -pointsize 60 -gravity center -annotate 0 "$(basename $1)" "$1"
   exiftool -q -overwrite_original -DateTimeOriginal="$2" -Model="Pixel 9 Pro" -FNumber=1.7 -ISO=50 \
     ${3:+-GPSLatitude=$3 -GPSLatitudeRef=N -GPSLongitude=$4 -GPSLongitudeRef=E} "$1"
 }
@@ -18,8 +19,8 @@ mk ~/Pictures/Family/g.jpg "2026:12:24 19:18:00" "" "" 800 800 "#cde7b0"
 export QT_QUICK_BACKEND=software QT_LOGGING_RULES="qt.qml.*=true;*.debug=false"
 Xvfb :99 -screen 0 1400x900x24 & sleep 2; export DISPLAY=:99
 (dbus-run-session -- /usr/bin/env QT_QPA_PLATFORM=xcb koko > "$OUT/koko.log" 2>&1 &)
-sleep 25
-WID=$(xdotool search --onlyvisible --name "Koko|Pictures" | head -1)
+sleep 25; ps aux | grep -c '[k]oko'; head -50 "$OUT/koko.log"
+WID=$(xdotool search --onlyvisible --name "." | head -1)
 echo "window: $WID" ; xdotool windowsize "$WID" 1280 800 2>/dev/null; xdotool windowmove "$WID" 0 0 2>/dev/null; sleep 2
 shot() { import -window root "$OUT/$1.png"; }
 shot 01-pictures-expanded
