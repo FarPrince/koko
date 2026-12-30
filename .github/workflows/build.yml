@@ -63,6 +63,7 @@ jobs:
         run: |
           dnf install -y /tmp/rpm/*.rpm koko dbus-daemon
           rpm -q koko koko-gallery
+          dnf -q repoquery --whatprovides '*/org/kde/kirigami/settings/qmldir' 2>/dev/null
           echo "OpenCV requirements:"; rpm -q --requires koko-gallery | grep -i opencv
           set +e
           HOME=/tmp/h timeout 30 xvfb-run -a dbus-run-session -- env QT_FORCE_STDERR_LOGGING=1 koko-gallery > /tmp/run.log 2>&1

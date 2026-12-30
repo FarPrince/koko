@@ -45,7 +45,6 @@ ColumnLayout {
                     implicitHeight: Kirigami.Units.gridUnit * 3
                     source: face.avatar
                     name: face.name
-                    imageMode: Kirigami.Avatar.AlwaysShowImage
                 }
                 QQC2.Label {
                     Layout.alignment: Qt.AlignHCenter

@@ -17,7 +17,7 @@ mk ~/Pictures/Trips/Lisbon/e.jpg "2026:11:09 12:15:00" 38.723 -9.140 1200 800 "#
 mk ~/Pictures/Family/f.jpg "2026:12:24 19:10:00" 53.551 9.993 1200 800 "#b8b8ff"
 ffmpeg -loglevel error -y -f lavfi -i testsrc=size=640x360:rate=30 -t 5 ~/Pictures/Family/clip.mp4
 mk ~/Pictures/Family/g.jpg "2026:12:24 19:18:00" "" "" 800 800 "#cde7b0"
-export QT_QUICK_CONTROLS_STYLE=org.kde.desktop QT_FORCE_STDERR_LOGGING=1 QT_QUICK_BACKEND=software QT_LOGGING_RULES="qt.qml.*=true;*.debug=false"
+export QT_QUICK_CONTROLS_STYLE=org.kde.desktop QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="qt.qml.*=true;*.debug=false"
 Xvfb :99 -screen 0 1400x900x24 & sleep 2; export DISPLAY=:99
 (dbus-run-session -- /usr/bin/env QT_QPA_PLATFORM=xcb koko > "$OUT/koko.log" 2>&1 &)
 sleep 25; xwininfo -root -tree | head -30; ps aux | grep -c '[k]oko'; head -80 "$OUT/koko.log"
@@ -34,6 +34,7 @@ click 416 147; shot 05-people
 click 21 22
 click 100 77; click 320 390; sleep 4; shot 06-viewer
 xdotool key i; sleep 3; shot 06b-details
+xdotool mousemove 640 400; sleep 1; shot 06c-controls
 click 21 22
 sleep 2
 WID=$(xdotool search --onlyvisible --name "." | head -1)
