@@ -33,25 +33,12 @@ stop() {
 
 index() { echo "== indexed after $1"; sqlite3 $HOME/.local/share/koko/fstracker.sqlite3 "select url from files order by url"; echo "== config"; grep -A3 "^\[General\]" $HOME/.config/kokorc; }
 
-mkdir -p $P/Many
-for i in $(seq 1 12); do magick -size 800x600 xc:gray40 -gravity center -pointsize 120 -annotate 0 $i /tmp/c$i.jpg; done
-for i in $(seq 1 20000); do d=$P/Many/set$((i%30)); mkdir -p $d; cp /tmp/c$((i%12+1)).jpg $d/p$i.jpg; done
 openbox >/dev/null 2>&1 & sleep 2
-stored() { sqlite3 $HOME/.local/share/koko/imageData.sqlite3 "select count(*) from files"; }
-close_app() { t0=$(date +%s%N); wmctrl -c Gallery || echo "wmctrl failed"; for n in $(seq 1 150); do kill -0 $APP 2>/dev/null || break; sleep 0.2; done; kill -0 $APP 2>/dev/null && { echo "STILL RUNNING after 30s"; echo "windows:"; wmctrl -l; kill -INT $APP; sleep 8; echo "BACKTRACE"; grep -E "^(#|Thread )" $OUT/k.log | cut -c1-170 | head -150; } || echo "closed in $(( ($(date +%s%N)-t0)/1000000 )) ms"; }
-
-start k 7
-echo "stored at first close: $(stored)"; close_app; sleep 2; echo "stored after close: $(stored)"
-stop k
-start l 7
-for n in $(seq 1 80); do [ "$(stored)" -ge 20000 ] && break; sleep 3; done; echo "stored at the end: $(stored), waited $((n*3))s"
-sleep 8
-xdotool mousemove 700 500; for n in $(seq 1 30); do xdotool click 5; sleep 0.05; done; sleep 2; shot m1-scrolled
-for n in $(seq 1 30); do xdotool click 5; sleep 0.05; done; sleep 2; shot m2-scrolled-further
-xdotool mousemove 1268 300 mousedown 1; xdotool mousemove 1268 600; sleep 1; xdotool mouseup 1; sleep 2; shot m3-scrollbar
-click 400 300 6; shot m4-viewer
-click 21 22 6; shot m5-back
-echo "closing when idle"; close_app
-stop l
+start n 15
+click 88 779 5; shot n1-collapsed
+click 27 175 4; shot n2-collapsed-collections
+click 27 779 4; shot n3-expanded-again
+click 88 779 3; xdotool windowsize $WID 700 800; sleep 4; shot n4-medium
+stop n
 
 for f in $OUT/*.png; do echo "=====IMG $(basename $f .png)"; magick "$f" -crop 1280x800+0+0 -resize 800x -quality 55 jpg:- | base64; echo "=====END"; done
