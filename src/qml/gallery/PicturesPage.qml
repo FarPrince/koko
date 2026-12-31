@@ -40,6 +40,8 @@ Kirigami.Page {
         }
     }
     padding: Kirigami.Units.largeSpacing
+    // The scroll bar sits against the window edge, where the pointer stops when pushed aside
+    rightPadding: 0
     Kirigami.Theme.colorSet: Kirigami.Theme.View
     Kirigami.Theme.inherit: false
 
