@@ -382,13 +382,6 @@ Item {
         }
     }
 
-    // Takes any press on the strip that the scroll bar lets through. Left unhandled, the
-    // Breeze style would treat it as a drag of the whole window.
-    MouseArea {
-        anchors.fill: scrollBar
-        preventStealing: true
-    }
-
     Controls.ScrollBar {
         id: scrollBar
         anchors { top: parent.top; bottom: parent.bottom; right: parent.right }

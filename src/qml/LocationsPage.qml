@@ -73,8 +73,12 @@ Kirigami.Page {
         }
     }
 
+    // Fit once, when the pictures first arrive. The model reports again every time it regroups
+    // for a new zoom level, and fitting then would undo the zoom.
+    property bool fitted: false
+
     function fitOnLoad(): void {
-        if (!page.hasStart) {
+        if (!page.hasStart && !page.fitted) {
             page.fitAll();
         }
     }
@@ -86,6 +90,7 @@ Kirigami.Page {
         }
         const lonSpan = Math.max((b.maxLongitude - b.minLongitude) * 1.4, 0.02);
         const latSpan = Math.max((b.maxLatitude - b.minLatitude) * 1.4, 0.02);
+        page.fitted = true;
         const zoomLon = Math.log(360 * map.width / 256 / lonSpan) / Math.LN2;
         const zoomLat = Math.log(180 * map.height / 256 / latSpan) / Math.LN2;
         map.center = QtPositioning.coordinate((b.minLatitude + b.maxLatitude) / 2, (b.minLongitude + b.maxLongitude) / 2);
