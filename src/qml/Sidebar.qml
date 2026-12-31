@@ -33,6 +33,9 @@ Kirigami.OverlayDrawer {
     drawerOpen: true
     handleVisible: false
     collapsible: false
+    // Without this the drawer keeps the style's minimum width, wider than a strip of icons
+    implicitWidth: sidebarWidth
+    width: sidebarWidth
     leftPadding: 0
     rightPadding: 0
     topPadding: 0
