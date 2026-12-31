@@ -20,13 +20,9 @@ jobs:
             qt6-base qt6-declarative qt6-location qt6-positioning qt6-multimedia qt6-svg qt6-5compat \
             kirigami ki18n kio kfilemetadata kconfig kconfigwidgets kcoreaddons kcrash knotifications \
             kdbusaddons kguiaddons purpose kirigami-addons kquickimageeditor kdeclarative exiv2 opencv \
-<<<<<<< HEAD
-            kwidgetsaddons kitemviews kitemmodels kservice kcolorscheme kiconthemes kxmlgui qt6-tools \
-            imagemagick kdepim-runtime qt6-tools perl-image-exiftool qqc2-desktop-style breeze breeze-icons kio-extras ffmpeg \
+            akonadi kcontacts kdepim-runtime kwidgetsaddons kitemviews kitemmodels kservice kcolorscheme kiconthemes kxmlgui qt6-tools \
+            imagemagick perl-image-exiftool qqc2-desktop-style breeze breeze-icons kio-extras ffmpeg \
             xorg-server-xvfb mesa xdotool dbus gdb procps-ng python plasma-integration sqlite openbox wmctrl
-=======
-            akonadi kcontacts kwidgetsaddons kitemviews kitemmodels kservice kcolorscheme kiconthemes kxmlgui qt6-tools
->>>>>>> 38329b38 (Suggest contact names when naming a person)
       - name: Build kirigami-app-components
         run: |
           git clone --depth 1 -b v1.1.1 https://github.com/KDE/kirigami-app-components /tmp/kac
