@@ -10,11 +10,13 @@
 #include <QObject>
 #include <QStringList>
 
+#include <atomic>
+
 class FileSystemImageFetcher : public QObject
 {
     Q_OBJECT
 public:
-    explicit FileSystemImageFetcher(const QStringList &folders, QObject *parent = nullptr);
+    explicit FileSystemImageFetcher(const QStringList &folders, const std::atomic_bool *cancelled = nullptr, QObject *parent = nullptr);
     void fetch();
 
 signals:
@@ -26,6 +28,7 @@ private slots:
 
 private:
     QStringList m_folders;
+    const std::atomic_bool *m_cancelled;
 };
 
 #endif // FILESYSTEMIMAGEFETCHER_H

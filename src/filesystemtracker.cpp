@@ -122,7 +122,7 @@ void FileSystemTracker::slotImageResult(const QString &file)
 {
     QString filePath = file;
     filePath.replace("file://", "");
-    if (!LibraryPaths::contains(filePath, m_roots, m_removed)) {
+    if (m_cancelled || !LibraryPaths::contains(filePath, m_roots, m_removed)) {
         return;
     }
     QSqlQuery query(QSqlDatabase::database("fstracker"));
@@ -152,6 +152,11 @@ void FileSystemTracker::slotImageResult(const QString &file)
             return;
         }
         qDebug() << "ADDED" << filePath;
+        m_stored.insert(filePath);
+        emit imageAdded(filePath);
+    } else if (!m_stored.contains(filePath)) {
+        // Found before, but the app closed before the picture was read
+        m_stored.insert(filePath);
         emit imageAdded(filePath);
     }
 
@@ -160,6 +165,9 @@ void FileSystemTracker::slotImageResult(const QString &file)
 
 void FileSystemTracker::slotFetchFinished(const QString &scope)
 {
+    if (m_cancelled) {
+        return;
+    }
     QSqlQuery query(QSqlDatabase::database("fstracker"));
     query.prepare("SELECT url from files");
     if (!query.exec()) {
@@ -213,8 +221,9 @@ void FileSystemTracker::slotNewFiles(const QStringList &files)
     m_filePaths.clear();
 }
 
-void FileSystemTracker::setLibrary(const QStringList &roots, const QStringList &removed)
+void FileSystemTracker::setLibrary(const QStringList &roots, const QStringList &removed, const QSet<QString> &stored)
 {
+    m_stored = stored;
     for (const QString &root : std::as_const(m_roots)) {
         KDirWatch::self()->removeDir(root);
     }
@@ -242,7 +251,7 @@ void FileSystemTracker::reindexSubFolder()
 
 void FileSystemTracker::scan(const QStringList &folders, const QString &scope)
 {
-    FileSystemImageFetcher *fetcher = new FileSystemImageFetcher(folders);
+    FileSystemImageFetcher *fetcher = new FileSystemImageFetcher(folders, &m_cancelled);
     connect(fetcher, &FileSystemImageFetcher::imageResult, this, &FileSystemTracker::slotImageResult, Qt::QueuedConnection);
     connect(
         fetcher,

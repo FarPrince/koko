@@ -87,12 +87,10 @@ Kirigami.Page {
         property color accent: Kirigami.Theme.highlightColor
 
         Layout.fillWidth: true
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 9
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 10
         Layout.preferredWidth: 1
-        leftPadding: Kirigami.Units.gridUnit
-        rightPadding: Kirigami.Units.gridUnit
-        topPadding: Kirigami.Units.gridUnit
-        bottomPadding: Kirigami.Units.gridUnit
+        // The margins are inside the content item: the desktop style ignored the delegate's padding
+        padding: 0
 
         background: Rectangle {
             color: Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, card.accent, 0.14)
@@ -113,39 +111,43 @@ Kirigami.Page {
             }
         }
 
-        contentItem: ColumnLayout {
-            spacing: Kirigami.Units.smallSpacing
+        contentItem: Item {
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: Kirigami.Units.gridUnit
+                spacing: Kirigami.Units.smallSpacing
 
-            Rectangle {
-                Layout.preferredWidth: Kirigami.Units.gridUnit * 3
-                Layout.preferredHeight: Kirigami.Units.gridUnit * 3
-                radius: width / 2
-                color: Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, card.accent, 0.35)
+                Rectangle {
+                    Layout.preferredWidth: Kirigami.Units.gridUnit * 3
+                    Layout.preferredHeight: Kirigami.Units.gridUnit * 3
+                    radius: width / 2
+                    color: Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, card.accent, 0.35)
 
-                Kirigami.Icon {
-                    anchors.centerIn: parent
-                    width: Kirigami.Units.iconSizes.medium
-                    height: width
-                    source: card.iconName
+                    Kirigami.Icon {
+                        anchors.centerIn: parent
+                        width: Kirigami.Units.iconSizes.medium
+                        height: width
+                        source: card.iconName
+                    }
                 }
-            }
 
-            Item {
-                Layout.fillHeight: true
-            }
+                Item {
+                    Layout.fillHeight: true
+                }
 
-            Kirigami.Heading {
-                Layout.fillWidth: true
-                level: 2
-                text: card.heading
-                elide: Text.ElideRight
-            }
-            Controls.Label {
-                Layout.fillWidth: true
-                text: card.subtitle
-                color: Kirigami.Theme.disabledTextColor
-                elide: Text.ElideRight
-                visible: text.length > 0
+                Kirigami.Heading {
+                    Layout.fillWidth: true
+                    level: 2
+                    text: card.heading
+                    elide: Text.ElideRight
+                }
+                Controls.Label {
+                    Layout.fillWidth: true
+                    text: card.subtitle
+                    color: Kirigami.Theme.disabledTextColor
+                    elide: Text.ElideRight
+                    visible: text.length > 0
+                }
             }
         }
     }

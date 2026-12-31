@@ -31,6 +31,8 @@
 
 #include <iostream>
 
+#include <exiv2/exiv2.hpp>
+
 #include "checkerboardimageprovider.h"
 #include "faces/faceindexer.h"
 #include "faces/faceimageprovider.h"
@@ -58,6 +60,7 @@ using namespace Qt::StringLiterals;
 int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
+    Exiv2::XmpParser::initialize();
 
     // Raise Qt's default 256 MB limit so large images can be opened
     QImageReader::setAllocationLimit(2048);
@@ -146,14 +149,19 @@ int main(int argc, char **argv)
     tracker.moveToThread(&trackerThread);
 
     ImageStorage::instance();
-    // The first scan finishes before its pictures are stored, so also look for faces as they arrive
-    QObject::connect(ImageStorage::instance(), &ImageStorage::storageModified, FaceIndexer::instance(), &FaceIndexer::start);
+    // Look for faces only once indexing is quiet, so the two do not compete
+    const auto scanFaces = [&processor] {
+        if (processor.idle()) {
+            FaceIndexer::instance()->start();
+        }
+    };
+    QObject::connect(ImageStorage::instance(), &ImageStorage::storageModified, &processor, scanFaces);
+    QObject::connect(&tracker, &FileSystemTracker::initialScanComplete, &processor, scanFaces);
     Koko::Processor processor;
     QObject::connect(&tracker, &FileSystemTracker::imageAdded, &processor, &Koko::Processor::addFile);
     QObject::connect(&tracker, &FileSystemTracker::imageRemoved, &processor, &Koko::Processor::removeFile);
     QObject::connect(&tracker, &FileSystemTracker::initialScanComplete, &processor, &Koko::Processor::initialScanCompleted);
 
-    QObject::connect(&tracker, &FileSystemTracker::initialScanComplete, FaceIndexer::instance(), &FaceIndexer::start);
 
     const auto sessionBusInterface = QDBusConnection::sessionBus().interface();
 #ifdef KOKO_DBUS_DOMAIN
@@ -164,8 +172,10 @@ int main(int argc, char **argv)
     const auto updateLibrary = [&tracker] {
         const QStringList roots = Library::roots();
         const QStringList removed = Config::self()->removedFolders();
-        QMetaObject::invokeMethod(&tracker, [&tracker, roots, removed] {
-            tracker.setLibrary(roots, removed);
+        const QStringList images = ImageStorage::instance()->allImages();
+        const QSet<QString> stored(images.cbegin(), images.cend());
+        QMetaObject::invokeMethod(&tracker, [&tracker, roots, removed, stored] {
+            tracker.setLibrary(roots, removed, stored);
         });
     };
 
@@ -237,8 +247,12 @@ int main(int argc, char **argv)
 
     int rt = app.exec();
 
+    // Stop whatever is still running; the next start picks up where this one left off
+    FaceIndexer::instance()->cancel();
+    tracker.cancel();
     trackerThread.quit();
     trackerThread.wait();
+    processor.stop();
 
     return rt;
 }

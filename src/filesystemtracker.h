@@ -11,6 +11,8 @@
 #include <QObject>
 #include <QSet>
 
+#include <atomic>
+
 class FileSystemTracker : public QObject
 {
     Q_OBJECT
@@ -20,7 +22,13 @@ public:
     virtual ~FileSystemTracker();
 
     // Sets the folders to index and hidden ones, then rescans everything
-    void setLibrary(const QStringList &roots, const QStringList &removed);
+    // stored: the pictures already in the image database; anything else found is read (again)
+    void setLibrary(const QStringList &roots, const QStringList &removed, const QSet<QString> &stored);
+    // Safe to call from another thread; ends a running scan without removing anything
+    void cancel()
+    {
+        m_cancelled = true;
+    }
 
     void setSubFolder(const QString &folder);
     void reindexSubFolder();
@@ -47,6 +55,8 @@ private:
 private:
     QStringList m_roots;
     QStringList m_removed;
+    QSet<QString> m_stored;
+    std::atomic_bool m_cancelled = false;
     QString m_subFolder;
     QSet<QString> m_filePaths;
 };
