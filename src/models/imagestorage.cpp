@@ -712,20 +712,16 @@ bool ImageStorage::shouldReset()
     return shouldReset;
 }
 
-static const int s_dateVersion = 2; // 2 added picture sizes
-
-bool ImageStorage::datesOutdated() const
+QStringList ImageStorage::readImages()
 {
+    QStringList images;
     QSqlQuery query;
-    return query.exec(QStringLiteral("PRAGMA user_version")) && query.next() && query.value(0).toInt() < s_dateVersion;
-}
-
-void ImageStorage::setDatesCurrent()
-{
-    if (datesOutdated()) {
-        QSqlQuery query;
-        query.exec(QStringLiteral("PRAGMA user_version = %1").arg(s_dateVersion));
+    if (query.exec(QStringLiteral("SELECT url FROM sizes"))) {
+        while (query.next()) {
+            images << query.value(0).toString();
+        }
     }
+    return images;
 }
 
 QDateTime ImageStorage::captureDate(const QString &path)
