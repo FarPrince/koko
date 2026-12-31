@@ -197,9 +197,8 @@ Kirigami.ScrollablePage {
 
     function openRename(personId: int, currentName: string): void {
         renameDialog.personId = personId;
-        nameField.text = currentName;
         renameDialog.open();
-        nameField.forceActiveFocus();
+        nameField.prepare(currentName);
     }
 
     function openMerge(sourceId: int): void {
@@ -215,10 +214,8 @@ Kirigami.ScrollablePage {
         padding: Kirigami.Units.largeSpacing
         onAccepted: peopleModel.rename(personId, nameField.text)
 
-        Controls.TextField {
+        NameField {
             id: nameField
-            implicitWidth: Kirigami.Units.gridUnit * 18
-            placeholderText: i18nc("@info:placeholder", "Name")
             onAccepted: renameDialog.accept()
         }
     }

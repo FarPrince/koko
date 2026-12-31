@@ -342,4 +342,21 @@ Kirigami.ApplicationWindow {
         // …and restore it
         pageStack.layers.pushEnter.enabled = true;
     }
+    Kirigami.Dialog {
+        id: probeDialog
+        title: "probe"
+        padding: Kirigami.Units.largeSpacing
+        NameField { id: probeField }
+    }
+    Timer {
+        interval: 5000
+        running: true
+        onTriggered: { probeDialog.open(); probeField.prepare(""); probeTimer.start(); }
+    }
+    Timer {
+        id: probeTimer
+        interval: 5000
+        onTriggered: { probeField.text = "ad"; console.log("CONTACTS", JSON.stringify(Koko.ContactNames.names), "matches", JSON.stringify(probeField.matches)); }
+    }
+
 }

@@ -95,6 +95,17 @@ set_package_properties(KF6KirigamiAppComponents PROPERTIES
     PURPOSE "Required for Shortcuts configuration"
 )
 
+find_package(KPim6Akonadi CONFIG)
+set_package_properties(KPim6Akonadi PROPERTIES
+    TYPE OPTIONAL
+    PURPOSE "Suggest contact names when naming a person"
+)
+find_package(KF6Contacts CONFIG)
+set_package_properties(KF6Contacts PROPERTIES
+    TYPE OPTIONAL
+    PURPOSE "Suggest contact names when naming a person"
+)
+
 feature_summary(WHAT ALL FATAL_ON_MISSING_REQUIRED_PACKAGES)
 
 qt_policy(SET QTP0001 NEW)

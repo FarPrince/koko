@@ -5,7 +5,7 @@
 
 Name:           koko-gallery
 Version:        26.12.0
-Release:        7%{?dist}
+Release:        8%{?dist}
 Summary:        Samsung-style photo gallery based on KDE Koko
 License:        LGPL-2.1-or-later AND LGPL-2.0-or-later AND (GPL-2.0-only OR GPL-3.0-only) AND BSD-2-Clause AND CC-BY-4.0 AND CC0-1.0
 URL:            https://github.com/FarPrince/koko
@@ -40,6 +40,8 @@ BuildRequires:  cmake(KF6KirigamiAppComponents)
 BuildRequires:  cmake(KQuickImageEditor)
 BuildRequires:  cmake(exiv2)
 BuildRequires:  opencv-devel
+BuildRequires:  cmake(KPim6Akonadi)
+BuildRequires:  cmake(KF6Contacts)
 BuildRequires:  libxcb-devel
 BuildRequires:  xcb-util-devel
 
@@ -91,6 +93,9 @@ install -Dm644 icons/koko-gallery.svg %{buildroot}%{_datadir}/icons/hicolor/scal
 %{_datadir}/icons/hicolor/scalable/apps/koko-gallery.svg
 
 %changelog
+* Thu Dec 31 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-8
+- Names from your contacts are suggested when naming a person
+
 * Thu Dec 31 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-7
 - A built-in world map shows under the map tiles while they load
 - Map markers are ready when the map opens
