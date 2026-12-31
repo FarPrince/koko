@@ -12,6 +12,7 @@
 /*!
  * Which files belong to the gallery. A path is judged by the closest folder above it that
  * is listed: it is shown if that folder is one of the roots, hidden if it was removed.
+ * Hidden subfolders are included, except the ones holding trash, caches and old copies.
  */
 namespace LibraryPaths
 {
@@ -32,10 +33,46 @@ inline qsizetype closestMatch(const QString &path, const QStringList &folders)
     return best;
 }
 
+// Folders that would fill the gallery with thumbnails, deleted pictures and app data
+inline bool isJunkFolder(QStringView name)
+{
+    static const QLatin1String names[] = {
+        QLatin1String(".thumbnails"),
+        QLatin1String(".thumbcache"),
+        QLatin1String(".thumb"),
+        QLatin1String(".@__thumb"),
+        QLatin1String(".cache"),
+        QLatin1String(".config"),
+        QLatin1String(".local"),
+        QLatin1String(".var"),
+        QLatin1String(".stversions"),
+    };
+    for (const QLatin1String &junk : names) {
+        if (name.compare(junk, Qt::CaseInsensitive) == 0) {
+            return true;
+        }
+    }
+    // .Trash, .Trash-1000, .Trashes, .trashed-...
+    return name.startsWith(QLatin1String(".trash"), Qt::CaseInsensitive);
+}
+
 inline bool contains(const QString &path, const QStringList &roots, const QStringList &removed)
 {
     const qsizetype included = closestMatch(path, roots);
-    return included >= 0 && included > closestMatch(path, removed);
+    if (included < 0 || included <= closestMatch(path, removed)) {
+        return false;
+    }
+    // Only folders below the listed one count, so a junk folder can still be added by hand
+    QList<QStringView> below = QStringView(path).mid(included).split(QLatin1Char('/'), Qt::SkipEmptyParts);
+    if (!below.isEmpty()) {
+        below.removeLast(); // the file itself
+    }
+    for (const QStringView &name : std::as_const(below)) {
+        if (isJunkFolder(name)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 /*!

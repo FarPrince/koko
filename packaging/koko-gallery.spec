@@ -96,6 +96,7 @@ install -Dm644 icons/koko-gallery.svg %{buildroot}%{_datadir}/icons/hicolor/scal
 - Show picture times in their recorded time zone, not UTC
 - The small map opens the Gallery map at that spot
 - Progress bar while pictures are being read
+- Include hidden subfolders, except trash, thumbnails and caches
 
 * Thu Dec 31 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-4
 - The Folders view starts at the added folders

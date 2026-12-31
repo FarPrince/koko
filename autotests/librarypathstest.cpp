@@ -47,6 +47,24 @@ private Q_SLOTS:
         QVERIFY(!shown(u"/home/u/Pictures/a.jpg"_s));
     }
 
+    void hiddenFolders()
+    {
+        const QStringList roots{u"/home/u/Pictures"_s};
+        const auto shown = [&roots](const QString &path) {
+            return LibraryPaths::contains(path, roots, {});
+        };
+
+        QVERIFY(shown(u"/home/u/Pictures/Trip/.raw (RAW)/a.nef"_s));
+        QVERIFY(!shown(u"/home/u/Pictures/.thumbnails/a.jpg"_s));
+        QVERIFY(!shown(u"/home/u/Pictures/x/.Trash-1000/files/a.jpg"_s));
+        QVERIFY(!shown(u"/home/u/Pictures/.stversions/a.jpg"_s));
+        // Added by hand, it is shown
+        QStringList added;
+        QStringList removed;
+        LibraryPaths::add(u"/home/u/Pictures/.thumbnails"_s, roots, added, removed);
+        QVERIFY(LibraryPaths::contains(u"/home/u/Pictures/.thumbnails/a.jpg"_s, roots + added, removed));
+    }
+
     void treeStartsAtListedFolders()
     {
         const QStringList roots{u"/home/u/Pictures"_s, u"/media/disk/a/Holiday"_s, u"/home/u/Pictures/Scans"_s};
