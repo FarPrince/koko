@@ -6,6 +6,7 @@
  */
 
 #include "abstractgallerymodel.h"
+#include "imagestorage.h"
 
 AbstractGalleryModel::AbstractGalleryModel(QObject *parent)
     : QAbstractListModel(parent)
@@ -56,8 +57,11 @@ QVariant AbstractGalleryModel::dataFromFileItem(const KFileItem &fileItem, int r
         return 0;
     case SizeRole:
         return fileItem.size();
-    case ModifiedRole:
-        return fileItem.time(KFileItem::FileTimes::ModificationTime);
+    case ModifiedRole: {
+        // The date the picture was taken, so every view groups and orders by the same one
+        const QDateTime taken = ImageStorage::instance()->captureDate(fileItem.localPath());
+        return taken.isValid() ? taken : fileItem.time(KFileItem::FileTimes::ModificationTime);
+    }
     case CreatedRole:
         return fileItem.time(KFileItem::FileTimes::CreationTime);
     case AccessedRole:

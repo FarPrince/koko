@@ -5,7 +5,9 @@
 
 #include <QDateTime>
 #include <QLocale>
+#include <QRegularExpression>
 #include <QString>
+#include <QTimeZone>
 
 #include <optional>
 
@@ -39,13 +41,51 @@ inline QString utcOffsetName(int seconds)
 }
 
 // The date and clock time as they are, followed by the time zone only when it is known
-inline QString format(const QDateTime &dateTime, std::optional<int> utcOffset, const QString &zoneName = {})
+inline QString format(const QDateTime &dateTime, std::optional<int> utcOffset, const QString &zoneName = {}, bool hasTime = true)
 {
     const QLocale locale;
-    QString text = locale.toString(dateTime.date(), QLocale::LongFormat) + QLatin1Char(' ') + locale.toString(dateTime.time(), QLocale::ShortFormat);
+    QString text = locale.toString(dateTime.date(), QLocale::LongFormat);
+    if (!hasTime) {
+        return text;
+    }
+    text += QLatin1Char(' ') + locale.toString(dateTime.time(), QLocale::ShortFormat);
     if (utcOffset) {
         text += QLatin1Char(' ') + (zoneName.isEmpty() ? utcOffsetName(*utcOffset) : zoneName);
     }
     return text;
+}
+
+// When a picture was taken, as the clock time there, labelled UTC so that it is never converted
+struct Taken {
+    QDateTime clock;
+    std::optional<int> utcOffset;
+    QString zoneName;
+    bool hasTime = true;
+};
+
+// For a file without a date inside it: the date in its name, such as IMG-20180401-WA0001 or
+// 20180312_101500, and otherwise the time the file was last modified (local time). The time the
+// file was created is no use, as copying a library sets it to the day of the copy.
+inline Taken fromFile(const QString &fileName, const QDateTime &modified)
+{
+    static const QRegularExpression pattern(QStringLiteral(
+        "(?<!\\d)((?:19|20)\\d\\d)([-_]?)(0[1-9]|1[0-2])\\2(0[1-9]|[12]\\d|3[01])"
+        "(?:(?:[-_ T]| at )([01]\\d|2[0-3])[-_.]?([0-5]\\d)[-_.]?([0-5]\\d))?(?!\\d)"));
+
+    Taken taken;
+    const auto match = pattern.match(fileName);
+    const QDate named = match.hasMatch() ? QDate(match.captured(1).toInt(), match.captured(3).toInt(), match.captured(4).toInt()) : QDate();
+    const bool usable = named.isValid() && (!modified.isValid() || named <= modified.date().addDays(1));
+    if (usable && !match.captured(5).isEmpty()) {
+        taken.clock = QDateTime(named, QTime(match.captured(5).toInt(), match.captured(6).toInt(), match.captured(7).toInt()), QTimeZone::UTC);
+    } else if (usable && named != modified.date()) {
+        taken.clock = QDateTime(named, QTime(0, 0), QTimeZone::UTC);
+        taken.hasTime = false;
+    } else if (modified.isValid()) {
+        taken.clock = QDateTime(modified.date(), modified.time(), QTimeZone::UTC);
+        taken.utcOffset = modified.offsetFromUtc();
+        taken.zoneName = modified.timeZoneAbbreviation();
+    }
+    return taken;
 }
 }

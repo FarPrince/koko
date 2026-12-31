@@ -23,6 +23,8 @@ Processor::Processor(QObject *parent)
         ImageStorage::instance()->processImagesComplete();
         if (idle()) {
             m_geoCoder.deinit();
+            if (m_initialScanDone && m_scans == 0)
+                ImageStorage::instance()->setDatesCurrent();
             if (m_numFiles && m_initialScanDone)
                 emit finishedChanged();
         }

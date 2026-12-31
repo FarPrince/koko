@@ -68,61 +68,29 @@ Item {
         }
     }
 
-    // First-fit dense packing of 1x1 / 2x1 / 1x2 tiles. Returns {tiles: [{col,row,w,h}], rows}.
+    // Packs 1x1 / 2x1 / 1x2 tiles so that reading order, left to right and top to bottom, is model
+    // order: each tile starts at the first free cell, and a wide one that does not fit there is
+    // shown square. Returns {tiles: [{col,row,w,h}], rows}.
     function pack(shapes, cols) {
-        const occupied = [];
+        const occupied = new Set();
         const tiles = [];
         let rowsUsed = 0;
-        let firstFree = 0;
-        const isFree = (r, c) => !(occupied[r] && occupied[r][c]);
-        const mark = (r, c) => {
-            if (!occupied[r]) {
-                occupied[r] = [];
-            }
-            occupied[r][c] = true;
-        };
+        let cell = 0; // row * cols + column
         for (let i = 0; i < shapes.length; ++i) {
-            let w = 1, h = 1;
-            if (shapes[i] === 1 && cols >= 2) {
-                w = 2;
-            } else if (shapes[i] === 2) {
-                h = 2;
+            while (occupied.has(cell)) {
+                ++cell;
             }
-            let placed = false;
-            for (let r = firstFree; !placed; ++r) {
-                for (let c = 0; c + w <= cols; ++c) {
-                    let ok = true;
-                    for (let dr = 0; dr < h && ok; ++dr) {
-                        for (let dc = 0; dc < w && ok; ++dc) {
-                            ok = isFree(r + dr, c + dc);
-                        }
-                    }
-                    if (ok) {
-                        for (let dr = 0; dr < h; ++dr) {
-                            for (let dc = 0; dc < w; ++dc) {
-                                mark(r + dr, c + dc);
-                            }
-                        }
-                        tiles.push({col: c, row: r, w: w, h: h});
-                        rowsUsed = Math.max(rowsUsed, r + h);
-                        placed = true;
-                        break;
-                    }
+            const col = cell % cols;
+            const row = Math.floor(cell / cols);
+            const w = shapes[i] === 1 && col + 1 < cols && !occupied.has(cell + 1) ? 2 : 1;
+            const h = shapes[i] === 2 ? 2 : 1;
+            for (let dr = 0; dr < h; ++dr) {
+                for (let dc = 0; dc < w; ++dc) {
+                    occupied.add(cell + dr * cols + dc);
                 }
             }
-            while (firstFree < rowsUsed) {
-                let full = true;
-                for (let c = 0; c < cols; ++c) {
-                    if (isFree(firstFree, c)) {
-                        full = false;
-                        break;
-                    }
-                }
-                if (!full) {
-                    break;
-                }
-                ++firstFree;
-            }
+            tiles.push({col: col, row: row, w: w, h: h});
+            rowsUsed = Math.max(rowsUsed, row + h);
         }
         return {tiles: tiles, rows: rowsUsed};
     }

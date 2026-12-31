@@ -144,6 +144,15 @@ Kirigami.Page {
                 plugin: osmPlugin
                 center: QtPositioning.coordinate(20, 0)
                 zoomLevel: 2
+                // The list follows the map, once it has stopped moving
+                onCenterChanged: placeSorter.restart()
+                onZoomLevelChanged: placeSorter.restart()
+
+                Timer {
+                    id: placeSorter
+                    interval: 250
+                    onTriggered: places.sortFrom(map.center.latitude, map.center.longitude)
+                }
                 minimumZoomLevel: 1
                 maximumZoomLevel: 19
                 Component.onCompleted: Qt.callLater(page.showStart)
@@ -198,7 +207,17 @@ Kirigami.Page {
                                 height: width
                                 color: Kirigami.Theme.highlightColor
 
+                                // The thumbnail stays underneath for formats Image cannot read,
+                                // such as HEIC and raw files
+                                KokoThumbnails.ThumbnailItem {
+                                    anchors { fill: parent; margins: 3 }
+                                    visible: pinPicture.status !== Image.Ready
+                                    fileItem: pin.previewItem
+                                    priority: 0
+                                }
+
                                 Image {
+                                    id: pinPicture
                                     anchors { fill: parent; margins: 3 }
                                     source: pin.previewItem.url
                                     sourceSize: Qt.size(128, 128)

@@ -173,7 +173,8 @@ int main(int argc, char **argv)
     const auto updateLibrary = [&tracker] {
         const QStringList roots = Library::roots();
         const QStringList removed = Config::self()->removedFolders();
-        const QStringList images = ImageStorage::instance()->allImages();
+        // With nothing counted as stored, every file found is read again
+        const QStringList images = ImageStorage::instance()->datesOutdated() ? QStringList() : ImageStorage::instance()->allImages();
         const QSet<QString> stored(images.cbegin(), images.cend());
         QMetaObject::invokeMethod(&tracker, [&tracker, roots, removed, stored] {
             tracker.setLibrary(roots, removed, stored);

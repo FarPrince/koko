@@ -23,6 +23,10 @@ ImageStorage::ImageStorage(QObject *parent)
     : QObject(parent)
 {
     // NOTE: Should not be constructed externally, ought to be private
+    connect(this, &ImageStorage::storageModified, this, [this] {
+        m_dates.clear();
+        m_datesLoaded = false;
+    });
 
     QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/koko";
     QDir().mkpath(dir);
@@ -690,6 +694,36 @@ bool ImageStorage::shouldReset()
     }
     QSqlDatabase::removeDatabase(QStringLiteral("resetChecker"));
     return shouldReset;
+}
+
+static const int s_dateVersion = 1;
+
+bool ImageStorage::datesOutdated() const
+{
+    QSqlQuery query;
+    return query.exec(QStringLiteral("PRAGMA user_version")) && query.next() && query.value(0).toInt() < s_dateVersion;
+}
+
+void ImageStorage::setDatesCurrent()
+{
+    if (datesOutdated()) {
+        QSqlQuery query;
+        query.exec(QStringLiteral("PRAGMA user_version = %1").arg(s_dateVersion));
+    }
+}
+
+QDateTime ImageStorage::captureDate(const QString &path)
+{
+    if (!m_datesLoaded) {
+        QSqlQuery query;
+        if (query.exec(QStringLiteral("SELECT url, dateTime FROM files"))) {
+            while (query.next()) {
+                m_dates.insert(query.value(0).toString(), QDateTime::fromString(query.value(1).toString(), Qt::ISODate));
+            }
+        }
+        m_datesLoaded = true;
+    }
+    return m_dates.value(path);
 }
 
 QStringList ImageStorage::allImages(int size, int offset)
