@@ -44,4 +44,5 @@ Q_SIGNALS:
 private:
     QString m_title;
     KFileItemList m_fileItems;
+    QList<QUrl> m_source;
 };

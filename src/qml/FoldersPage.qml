@@ -91,7 +91,21 @@ Kirigami.Page {
     // All folders in tree order
     Koko.GalleryFolderTreeModel {
         id: allFolders
-        onModelReset: page.refreshTick++
+        // A reload would otherwise jump back to the top
+        onModelAboutToBeReset: page.keptScroll = folderList.contentY - folderList.originY
+        onModelReset: {
+            page.refreshTick++;
+            Qt.callLater(page.restoreScroll);
+        }
+    }
+
+    property real keptScroll: 0
+
+    function restoreScroll(): void {
+        folderList.forceLayout();
+        const top = folderList.originY - folderList.topMargin;
+        const bottom = folderList.originY + folderList.contentHeight - folderList.height;
+        folderList.contentY = Math.max(top, Math.min(bottom, folderList.originY + page.keptScroll));
     }
 
     // Direct subfolders of the open folder

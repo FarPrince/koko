@@ -25,6 +25,8 @@ Kirigami.OverlayDrawer {
     required property int sidebarWidth
     // true: navigation drawer with icon + label, false: navigation rail
     property bool expanded: false
+    // collapsed by the user: icons without labels
+    property bool iconOnly: false
 
     edge: Application.layoutDirection == Qt.RightToLeft ? Qt.RightEdge : Qt.LeftEdge
     modal: false
@@ -113,7 +115,7 @@ Kirigami.OverlayDrawer {
                     readonly property color foreground: highlighted || down ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
 
                     Layout.fillWidth: true
-                    Layout.preferredHeight: root.expanded ? Kirigami.Units.gridUnit * 2.5 : Kirigami.Units.gridUnit * 3.5
+                    Layout.preferredHeight: root.expanded || root.iconOnly ? Kirigami.Units.gridUnit * 2.5 : Kirigami.Units.gridUnit * 3.5
                     padding: Kirigami.Units.smallSpacing
 
                     highlighted: root.mainWindow.currentDestination === index
@@ -122,6 +124,10 @@ Kirigami.OverlayDrawer {
                     Keys.onReturnPressed: clicked()
 
                     onClicked: root.mainWindow.openDestination(index)
+
+                    QQC2.ToolTip.text: modelData.label
+                    QQC2.ToolTip.visible: root.iconOnly && hovered
+                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
 
                     contentItem: GridLayout {
                         flow: root.expanded ? GridLayout.LeftToRight : GridLayout.TopToBottom
@@ -139,6 +145,7 @@ Kirigami.OverlayDrawer {
                         }
 
                         QQC2.Label {
+                            visible: !root.iconOnly
                             Layout.fillWidth: true
                             text: delegate.modelData.label
                             elide: Text.ElideRight
@@ -152,6 +159,22 @@ Kirigami.OverlayDrawer {
 
             Item {
                 Layout.fillHeight: true
+            }
+
+            QQC2.ToolButton {
+                // Narrower windows always show the icon rail
+                visible: root.mainWindow.isExpanded
+                Layout.alignment: root.expanded ? Qt.AlignLeft : Qt.AlignHCenter
+                icon.name: root.iconOnly ? "sidebar-expand-left-symbolic" : "sidebar-collapse-left-symbolic"
+                text: root.iconOnly ? i18nc("@action:button", "Expand Sidebar") : i18nc("@action:button", "Collapse Sidebar")
+                display: root.iconOnly ? QQC2.AbstractButton.IconOnly : QQC2.AbstractButton.TextBesideIcon
+                QQC2.ToolTip.text: text
+                QQC2.ToolTip.visible: root.iconOnly && hovered
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                onClicked: {
+                    Koko.Config.sidebarCollapsed = !Koko.Config.sidebarCollapsed;
+                    Koko.Config.save();
+                }
             }
         }
     }

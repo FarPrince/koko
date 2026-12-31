@@ -11,27 +11,15 @@ using namespace Koko;
 CommitTimer::CommitTimer(QObject *parent)
     : QObject(parent)
 {
-    m_smallTimer.setInterval(200);
-    m_smallTimer.setSingleShot(true);
-    connect(&m_smallTimer, &QTimer::timeout, this, &CommitTimer::slotTimeout);
-
-    m_largeTimer.setSingleShot(true);
-    m_largeTimer.setInterval(10000);
-    connect(&m_largeTimer, &QTimer::timeout, this, &CommitTimer::slotTimeout);
+    // Every update reloads the views, so they are spaced out while pictures keep arriving
+    m_timer.setSingleShot(true);
+    m_timer.setInterval(3000);
+    connect(&m_timer, &QTimer::timeout, this, &CommitTimer::timeout);
 }
 
 void CommitTimer::start()
 {
-    m_smallTimer.start();
-    if (!m_largeTimer.isActive()) {
-        m_largeTimer.start();
+    if (!m_timer.isActive()) {
+        m_timer.start();
     }
-}
-
-void CommitTimer::slotTimeout()
-{
-    m_smallTimer.stop();
-    m_largeTimer.stop();
-
-    Q_EMIT timeout();
 }

@@ -20,8 +20,10 @@ import org.kde.photos.thumbnails as KokoThumbnails
 Kirigami.ApplicationWindow {
     id: root
 
-    // 80px navigation rail (medium) / 232px navigation drawer (expanded)
-    readonly property int sidebarWidth: isExpanded ? 232 : 80
+    // 80px navigation rail (medium) / 232px navigation drawer (expanded), which the user can
+    // shrink to a strip of icons
+    readonly property bool sidebarCollapsed: isExpanded && Koko.Config.sidebarCollapsed
+    readonly property int sidebarWidth: sidebarCollapsed ? Kirigami.Units.gridUnit * 3 : (isExpanded ? 232 : 80)
 
     property QtObject navigationActions: Koko.NavigationActions {}
 
@@ -299,7 +301,8 @@ Kirigami.ApplicationWindow {
             mainWindow: root
             navigationActions: root.navigationActions
             sidebarWidth: root.sidebarWidth
-            expanded: root.isExpanded
+            expanded: root.isExpanded && !root.sidebarCollapsed
+            iconOnly: root.sidebarCollapsed
         }
     }
 

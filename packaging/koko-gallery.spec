@@ -93,6 +93,8 @@ install -Dm644 icons/koko-gallery.svg %{buildroot}%{_datadir}/icons/hicolor/scal
 %changelog
 * Thu Dec 31 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-4
 - The Folders view starts at the added folders
+- Views keep their scroll position while pictures are being indexed
+- The sidebar can be collapsed to icons
 * Thu Dec 31 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-3
 - Name and icon "Gallery", add and remove folders, standard KDE backgrounds, readable sidebar
 * Wed Dec 30 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-1
