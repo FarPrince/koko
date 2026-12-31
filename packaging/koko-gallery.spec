@@ -5,7 +5,7 @@
 
 Name:           koko-gallery
 Version:        26.12.0
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        Samsung-style photo gallery based on KDE Koko
 License:        LGPL-2.1-or-later AND LGPL-2.0-or-later AND (GPL-2.0-only OR GPL-3.0-only) AND BSD-2-Clause AND CC-BY-4.0
 URL:            https://github.com/FarPrince/koko
@@ -91,7 +91,7 @@ install -Dm644 icons/koko-gallery.svg %{buildroot}%{_datadir}/icons/hicolor/scal
 %{_datadir}/icons/hicolor/scalable/apps/koko-gallery.svg
 
 %changelog
-* Thu Dec 31 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-2
+* Thu Dec 31 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-3
 - Name and icon "Gallery", add and remove folders, standard KDE backgrounds, readable sidebar
 * Wed Dec 30 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-1
 - First side-by-side build
