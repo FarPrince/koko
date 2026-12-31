@@ -35,37 +35,27 @@ stop() {
 index() { echo "== indexed after $1"; sqlite3 $HOME/.local/share/koko/fstracker.sqlite3 "select url from files order by url"; echo "== config"; grep -A3 "^\[General\]" $HOME/.config/kokorc; }
 
 openbox >/dev/null 2>&1 & sleep 2
-exiftool -q -overwrite_original -OffsetTimeOriginal="+01:00" $P/Trips/Munich/a.jpg
-# Invented sample files: dated pictures around Hamburg, and files with no date inside
-for i in $(seq 10 27); do
-  magick -size 600x400 xc:"hsl($((i*14)),70%,45%)" -gravity center -pointsize 160 -fill white -annotate 0 $i $P/Trips/d$i.jpg
-  exiftool -q -overwrite_original -DateTimeOriginal="2026:11:30 12:$i:00" -GPSLatitude=53.5$i -GPSLatitudeRef=N -GPSLongitude=9.99 -GPSLongitudeRef=E $P/Trips/d$i.jpg
+# Invented pictures of several shapes, a day each in groups of eight
+shape() { case $(($1 % 5)) in 0) echo 600x400;; 1) echo 400x600;; 2) echo 500x500;; 3) echo 1200x300;; 4) echo 450x800;; esac; }
+for i in $(seq 10 99); do
+  f=$P/Trips/d$i.jpg
+  magick -size $(shape $i) xc:"hsl($((i*14)),60%,40%)" -gravity center -pointsize 90 -fill white -annotate 0 $i -fill none -stroke white -strokewidth 16 -draw "rectangle 0,0 %[fx:w-1],%[fx:h-1]" $f 2>/dev/null || magick -size $(shape $i) xc:"hsl($((i*14)),60%,40%)" -gravity center -pointsize 90 -fill white -annotate 0 $i -shave 8x8 -bordercolor white -border 8x8 $f
+  exiftool -q -overwrite_original -DateTimeOriginal="20$((18 + i/15)):0$((1 + i/12 % 9)):1$((i/8 % 9)) 12:00:$((i % 60))" -GPSLatitude=53.5$i -GPSLatitudeRef=N -GPSLongitude=9.99 -GPSLongitudeRef=E $f
 done
-magick -size 600x400 xc:gray $P/Trips/sample-without-date.jpg
-touch -d "2022-05-14 21:05:09" $P/Trips/sample-without-date.jpg
-magick -size 600x400 xc:brown $P/Trips/IMG-20180401-WA0001.jpg
-ffmpeg -v error -f lavfi -i testsrc=duration=2:size=320x240:rate=10 -pix_fmt yuv420p $P/Screenshots/20180312_101500.mp4
 db() { sqlite3 $HOME/.local/share/koko/imageData.sqlite3 "$1"; }
-dates() { echo "== dates $1 (version $(db 'PRAGMA user_version'))"; db "select replace(url,'$HOME/',''), dateTime from files order by dateTime desc"; }
 
 export START_ARG=
-start d 25; shot d1-pictures; dates first
-click 330 180 8; shot d2-viewer
-xdotool key Right Right; sleep 4; shot d3-viewer-next
-click 21 22 5
-stop d
-# A database from the version before: wrong date, no version
-db "update files set dateTime='2000-01-01T00:00:00'; PRAGMA user_version=0"
-start e 25; dates "after upgrade"
-click 100 175 4; shot e1-collections
-click 415 340 8; shot e2-videos
-stop e
-export START_ARG=$P/Trips/Munich/a.jpg
-start v 20; xdotool key i; sleep 6
-click 1100 340 14; shot v1-map
-xdotool mousemove 400 300 mousedown 1; for d in 100 200 300 400 500 600; do xdotool mousemove 400 $((300 + d)); sleep 0.2; done; xdotool mouseup 1; sleep 2
-for i in 1 2 3 4 5 6 7 8; do click 822 111 1; done; sleep 10; shot v2-map-zoomed-out
-du -sh $HOME/.cache/QtLocation/* 2>/dev/null
-stop v
+start p 25; shot p1-pictures
+echo "sizes $(db 'select count(*) from sizes') positions $(db 'select count(*) from positions') files $(db 'select count(*) from files') version $(db 'PRAGMA user_version')"
+# Hold the scroll handle half way down
+xdotool mousemove 1273 90 mousedown 1; for d in 100 200 300 400; do xdotool mousemove 1273 $d; sleep 0.3; done; sleep 1; shot p2-scrolling; xdotool mouseup 1; sleep 2
+click 100 175 4; click 670 155 8; shot p3-map
+stop p
+
+# No tiles can be fetched: only the built in map is there
+echo "127.0.0.1 tile.openstreetmap.org" >> /etc/hosts; rm -rf $HOME/.cache/QtLocation
+start o 15; click 100 175 4; click 670 155 6; shot o1-map-offline
+for i in 1 2 3; do click 822 111 1; done; sleep 4; shot o2-map-offline-out
+stop o
 
 for f in $OUT/*.png; do echo "=====IMG $(basename $f .png)"; magick "$f" -crop 1280x800+0+0 -resize 800x -quality 55 jpg:- | base64; echo "=====END"; done
