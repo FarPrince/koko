@@ -33,32 +33,20 @@ stop() {
 
 index() { echo "== indexed after $1"; sqlite3 $HOME/.local/share/koko/fstracker.sqlite3 "select url from files order by url"; echo "== config"; grep -A3 "^\[General\]" $HOME/.config/kokorc; }
 
-start a 30
-shot g1-pictures; index start
-click 100 175; shot g2-collections
-click 100 125; shot g3-folders
-stop a
-start b 15
-click 100 125
-xdotool mousemove 500 190 click 3; sleep 2; shot g4-folder-menu
-click 560 205 6; shot g5-after-menu; index remove
-xdotool key ctrl+shift+comma; sleep 6; shot g6-settings
-stop b
+M=$HOME/.local/share/koko/models; mkdir -p $M
+Z=https://github.com/opencv/opencv_zoo/raw/main/models
+curl -sSfL -o $M/face_detection_yunet_2023mar.onnx $Z/face_detection_yunet/face_detection_yunet_2023mar.onnx
+curl -sSfL -o $M/face_recognition_sface_2021dec.onnx $Z/face_recognition_sface/face_recognition_sface_2021dec.onnx
+mv $P/People/collins* $HOME/Extra2/
+printf '[General]\nAddedFolders=%s,%s\n' "$HOME/Extra" "$HOME/Extra2" > $HOME/.config/kokorc
 
-start c 15
-click 100 175; click 416 147; click 1180 66; click 1082 421 2; sleep 150; shot g7-people
+start f 40
+click 100 175; click 416 147; sleep 60; shot h1-people-all
 python3 -I ci/db.py
-stop c
-sed -i "s|^RemovedFolders=.*|&,$P/People|" $HOME/.config/kokorc
-grep -q "^RemovedFolders=" $HOME/.config/kokorc || sed -i "s|^\[General\]|&\nRemovedFolders=$P/People|" $HOME/.config/kokorc
-start d 20
-index people-removed; click 100 175; click 416 147; shot g8-people-removed
-stop d
-
-start e 15
-click 100 125; click 1180 22 4; shot g9-add-dialog
-xdotool type "$HOME/Extra2"; xdotool key Return; sleep 3; shot g10-dialog-typed
-xdotool key Return; sleep 6; shot g11-added; index add
-stop e
+stop f
+sed -i "s|^\[General\]|&\nRemovedFolders=$P/People|" $HOME/.config/kokorc
+start h 25
+click 100 175; click 416 147 6; shot h2-people-after-remove
+stop h
 
 for f in $OUT/*.png; do echo "=====IMG $(basename $f .png)"; magick "$f" -crop 1280x800+0+0 -resize 800x -quality 55 jpg:- | base64; echo "=====END"; done
