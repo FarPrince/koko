@@ -63,6 +63,16 @@ Kirigami.Page {
         page.selectedName = "";
     }
 
+    // Zoom first: at a wide zoom the map limits how far north or south it can be centred
+    function showStart(): void {
+        if (page.hasStart) {
+            map.zoomLevel = 13;
+            map.center = QtPositioning.coordinate(page.startLatitude, page.startLongitude);
+        } else {
+            page.fitAll();
+        }
+    }
+
     function fitOnLoad(): void {
         if (!page.hasStart) {
             page.fitAll();
@@ -136,14 +146,7 @@ Kirigami.Page {
                 zoomLevel: 2
                 minimumZoomLevel: 1
                 maximumZoomLevel: 19
-                Component.onCompleted: {
-                    if (page.hasStart) {
-                        center = QtPositioning.coordinate(page.startLatitude, page.startLongitude);
-                        zoomLevel = 14;
-                    } else {
-                        Qt.callLater(page.fitOnLoad);
-                    }
-                }
+                Component.onCompleted: Qt.callLater(page.showStart)
 
                 DragHandler {
                     target: null
