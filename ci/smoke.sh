@@ -28,7 +28,8 @@ start() {
 }
 stop() {
   kill -TERM $APP; sleep 3; kill -KILL $APP 2>/dev/null; sleep 1
-  echo "===== LOG $1"; grep -v "binding.removal\|conflicting anchors\|object.connect" $OUT/$1.log | grep -v "^\[New Thread\|^\[Thread" | tail -40
+  echo "===== QML $1"; grep -iE "qrc:|TypeError|ReferenceError|Unable to assign" $OUT/$1.log | sort | uniq -c | head -20
+  echo "===== LOG $1"; grep -v "binding.removal\|conflicting anchors\|object.connect" $OUT/$1.log | grep -v "^\[New Thread\|^\[Thread" | tail -5
 }
 
 index() { echo "== indexed after $1"; sqlite3 $HOME/.local/share/koko/fstracker.sqlite3 "select url from files order by url"; echo "== config"; grep -A3 "^\[General\]" $HOME/.config/kokorc; }
@@ -38,12 +39,15 @@ exiftool -q -overwrite_original -OffsetTimeOriginal="+01:00" $P/Trips/Munich/a.j
 magick -size 1200x800 gradient:"#2288cc-#eedd88" $P/Trips/Munich/b.jpg
 exiftool -q -overwrite_original -DateTimeOriginal="2026:12:27 09:05:00" -GPSLatitude=53.551 -GPSLatitudeRef=N -GPSLongitude=9.993 -GPSLongitudeRef=E $P/Trips/Munich/b.jpg
 mkdir -p $P/Many; magick -size 640x480 gradient:"#444444-#999999" /tmp/tiny.jpg
-for i in $(seq 1 12000); do cp /tmp/tiny.jpg $P/Many/$i.jpg; done
+for i in $(seq 1 15000); do cp $P/Trips/Munich/a.jpg $P/Many/$i.jpg; done
 
 export START_ARG=
-start p 5; shot p1-progress; sleep 4; shot p2-progress
-sleep 120; shot p3-idle
+count() { echo "read after $1: $(sqlite3 $HOME/.local/share/koko/imageData.sqlite3 "select count(*) from files" 2>&1)"; }
+start p 3; shot p1-progress; count p1; sleep 6; shot p2-progress; count p2
+click 88 779 2; shot p3-collapsed; click 27 779 2
+sleep 240; shot p4-idle; count p4
 stop p
+ls $HOME/.local/share/koko
 rm -rf $P/Many
 
 export START_ARG=$P/Trips/Munich/a.jpg
@@ -55,6 +59,7 @@ xdotool mousemove 400 $TOP; sleep 1; xdotool mousedown 1; for d in 20 40 60 80; 
 shot v3-small-strip; grep -i filmstrip $HOME/.config/kokorc
 click 1100 $((Y + 340)) 12; shot v4-map
 click 21 $((Y + 22)) 5; shot v5-back
+xdotool key Right; sleep 6; shot v6-no-offset
 stop v
 
 for f in $OUT/*.png; do echo "=====IMG $(basename $f .png)"; magick "$f" -crop 1280x800+0+0 -resize 800x -quality 55 jpg:- | base64; echo "=====END"; done
