@@ -36,18 +36,36 @@ index() { echo "== indexed after $1"; sqlite3 $HOME/.local/share/koko/fstracker.
 
 openbox >/dev/null 2>&1 & sleep 2
 exiftool -q -overwrite_original -OffsetTimeOriginal="+01:00" $P/Trips/Munich/a.jpg
-magick -size 1200x800 gradient:"#2288cc-#eedd88" $P/Trips/Munich/b.jpg
-exiftool -q -overwrite_original -DateTimeOriginal="2026:12:27 09:05:00" -GPSLatitude=53.551 -GPSLatitudeRef=N -GPSLongitude=9.993 -GPSLongitudeRef=E $P/Trips/Munich/b.jpg
-mkdir -p $P/Many; magick -size 640x480 gradient:"#444444-#999999" /tmp/tiny.jpg
-for i in $(seq 1 15000); do cp $P/Trips/Munich/a.jpg $P/Many/$i.jpg; done
+# Invented sample files: dated pictures around Hamburg, and files with no date inside
+for i in $(seq 10 27); do
+  magick -size 600x400 xc:"hsl($((i*14)),70%,45%)" -gravity center -pointsize 160 -fill white -annotate 0 $i $P/Trips/d$i.jpg
+  exiftool -q -overwrite_original -DateTimeOriginal="2026:11:30 12:$i:00" -GPSLatitude=53.5$i -GPSLatitudeRef=N -GPSLongitude=9.99 -GPSLongitudeRef=E $P/Trips/d$i.jpg
+done
+magick -size 600x400 xc:gray $P/Trips/sample-without-date.jpg
+touch -d "2022-05-14 21:05:09" $P/Trips/sample-without-date.jpg
+magick -size 600x400 xc:brown $P/Trips/IMG-20180401-WA0001.jpg
+ffmpeg -v error -f lavfi -i testsrc=duration=2:size=320x240:rate=10 -pix_fmt yuv420p $P/Screenshots/20180312_101500.mp4
+db() { sqlite3 $HOME/.local/share/koko/imageData.sqlite3 "$1"; }
+dates() { echo "== dates $1 (version $(db 'PRAGMA user_version'))"; db "select replace(url,'$HOME/',''), dateTime from files order by dateTime desc"; }
 
-mkdir -p "$P/Trips/.hidden (RAW)" $P/Trips/.thumbnails
-magick -size 800x600 gradient:"#ff0000-#ffff00" "$P/Trips/.hidden (RAW)/raw.jpg"
-cp "$P/Trips/.hidden (RAW)/raw.jpg" $P/Trips/.thumbnails/thumb.jpg
-cp "$P/Trips/.hidden (RAW)/raw.jpg" $P/Trips/.trashed-gone.jpg
 export START_ARG=
-start h 25; shot h1-pictures; index h
-click 100 125 5; shot h2-folders
-stop h
+start d 25; shot d1-pictures; dates first
+click 200 140 8; shot d2-viewer
+xdotool key Right Right; sleep 4; shot d3-viewer-next
+click 21 22 5
+stop d
+# A database from the version before: wrong date, no version
+db "update files set dateTime='2000-01-01T00:00:00'; PRAGMA user_version=0"
+start e 25; dates "after upgrade"
+click 100 175 4; shot e1-collections
+click 1083 147 8; shot e2-videos
+stop e
+export START_ARG=$P/Trips/Munich/a.jpg
+start v 20; xdotool key i; sleep 6
+click 1100 340 14; shot v1-map
+xdotool mousemove 400 300 mousedown 1; for d in 100 200 300 400 500 600; do xdotool mousemove 400 $((300 + d)); sleep 0.2; done; xdotool mouseup 1; sleep 2
+for i in 1 2 3 4 5 6; do click 1242 118 1; done; sleep 10; shot v2-map-zoomed-out
+du -sh $HOME/.cache/QtLocation/* 2>/dev/null
+stop v
 
 for f in $OUT/*.png; do echo "=====IMG $(basename $f .png)"; magick "$f" -crop 1280x800+0+0 -resize 800x -quality 55 jpg:- | base64; echo "=====END"; done
