@@ -33,20 +33,14 @@ stop() {
 
 index() { echo "== indexed after $1"; sqlite3 $HOME/.local/share/koko/fstracker.sqlite3 "select url from files order by url"; echo "== config"; grep -A3 "^\[General\]" $HOME/.config/kokorc; }
 
-M=$HOME/.local/share/koko/models; mkdir -p $M
-Z=https://github.com/opencv/opencv_zoo/raw/main/models
-curl -sSfL -o $M/face_detection_yunet_2023mar.onnx $Z/face_detection_yunet/face_detection_yunet_2023mar.onnx
-curl -sSfL -o $M/face_recognition_sface_2021dec.onnx $Z/face_recognition_sface/face_recognition_sface_2021dec.onnx
-mv $P/People/collins* $HOME/Extra2/
-printf '[General]\nAddedFolders=%s,%s\n' "$HOME/Extra" "$HOME/Extra2" > $HOME/.config/kokorc
-
-start f 40
-click 100 175; click 416 147; sleep 60; shot h1-people-all
-python3 -I ci/db.py
-stop f
-sed -i "s|^\[General\]|&\nRemovedFolders=$P/People|" $HOME/.config/kokorc
-start h 25
-click 100 175; click 416 147 6; shot h2-people-after-remove
-stop h
+X=$HOME/elsewhere/a/b/Holiday
+mkdir -p $X/Beach $P/Screenshots
+magick -size 800x600 gradient:"#33aa66-#112233" $P/Screenshots/shot.png
+magick -size 800x600 gradient:"#aa33aa-#111111" $X/one.jpg
+magick -size 800x600 gradient:"#3366cc-#eeeeee" $X/Beach/two.jpg
+printf '[General]\nAddedFolders=%s\n' "$X" > $HOME/.config/kokorc
+start t 30
+click 100 125; shot i1-folders
+stop t
 
 for f in $OUT/*.png; do echo "=====IMG $(basename $f .png)"; magick "$f" -crop 1280x800+0+0 -resize 800x -quality 55 jpg:- | base64; echo "=====END"; done
