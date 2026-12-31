@@ -121,6 +121,11 @@ void ThumbnailItem::itemChange(QQuickItem::ItemChange change, const QQuickItem::
     if (change == QQuickItem::ItemDevicePixelRatioHasChanged) {
         updateThumbnailSize(value.realValue);
     }
+    // An item sized before it is in a window, such as a map marker, could not ask for its
+    // thumbnail then
+    if (change == QQuickItem::ItemSceneChange && value.window) {
+        updateThumbnailSize(value.window->devicePixelRatio());
+    }
 
     return QQuickItem::itemChange(change, value);
 }
