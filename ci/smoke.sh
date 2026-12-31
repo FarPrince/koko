@@ -48,7 +48,7 @@ export START_ARG=
 start p 25; shot p1-pictures
 echo "sizes $(db 'select count(*) from sizes') positions $(db 'select count(*) from positions') files $(db 'select count(*) from files') version $(db 'PRAGMA user_version')"
 # Hold the scroll handle half way down, on the handle and beside it
-n=2; for x in 1262 1273; do
+n=2; for x in 1270 1278; do
   echo "before $x: $(xdotool getwindowgeometry $WID | tr '\n' ' ')"
   xdotool mousemove $x 90 mousedown 1; for d in 100 200 300 400; do xdotool mousemove $x $d; sleep 0.3; done; sleep 1; shot p$n-scrolling; xdotool mouseup 1; sleep 2
   echo "after $x: $(xdotool getwindowgeometry $WID | tr '\n' ' ')"
