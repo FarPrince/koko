@@ -85,7 +85,7 @@ Kirigami.Page {
 
     function fitAll(): void {
         const b = pins.bounds();
-        if (!b.valid || map.width <= 0) {
+        if (!b.valid || map.width <= 0 || map.height <= 0) {
             return;
         }
         const lonSpan = Math.max((b.maxLongitude - b.minLongitude) * 1.4, 0.02);
@@ -186,6 +186,9 @@ Kirigami.Page {
                 minimumZoomLevel: 1
                 maximumZoomLevel: 19
                 Component.onCompleted: Qt.callLater(page.showStart)
+                // The pictures can be there before the map has a size to fit them in
+                onWidthChanged: Qt.callLater(page.fitOnLoad)
+                onHeightChanged: Qt.callLater(page.fitOnLoad)
 
                 DragHandler {
                     target: null
