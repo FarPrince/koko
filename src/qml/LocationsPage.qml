@@ -85,8 +85,11 @@ Kirigami.Page {
 
     function fitAll(): void {
         const b = pins.bounds();
-        console.log("ZOOM fit ready", map.mapReady, "valid", b.valid, "size", map.width, map.height, "fitted", page.fitted);
-        if (!map.mapReady || !b.valid || map.width <= 0 || map.height <= 0) {
+        if (!map.mapReady || !b.valid) {
+            return;
+        }
+        // The layout first hands the map a sliver, which says nothing about the room there will be
+        if (map.width < Kirigami.Units.gridUnit * 12 || map.height < Kirigami.Units.gridUnit * 12) {
             return;
         }
         const lonSpan = Math.max((b.maxLongitude - b.minLongitude) * 1.4, 0.02);
