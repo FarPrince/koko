@@ -5,6 +5,7 @@
  */
 
 #include "exiv2extractor.h"
+#include "phototime.h"
 
 #include "kokoconfig.h"
 
@@ -282,6 +283,7 @@ void Exiv2Extractor::extract(const QString &filePath)
     m_height = 0;
     m_favorite = false;
     m_dateTime = QDateTime();
+    m_utcOffset.reset();
     m_rating = 0;
     m_comment = {};
     m_tags = {};
@@ -333,14 +335,25 @@ void Exiv2Extractor::extract(const QString &filePath)
         data = image->exifData();
     }
 
+    // m_dateTime keeps the camera's wall clock time; its time zone, if recorded, is stored apart
+    const auto offsetOf = [&data](const char *key) -> std::optional<int> {
+        const auto it = data.findKey(Exiv2::ExifKey(key));
+        if (it == data.end()) {
+            return std::nullopt;
+        }
+        return PhotoTime::parseUtcOffset(QString::fromStdString(it->value().toString()));
+    };
+
     Exiv2::ExifData::const_iterator it = data.findKey(Exiv2::ExifKey("Exif.Photo.DateTimeOriginal"));
     if (it != data.end()) {
         m_dateTime = toDateTime(it->value());
+        m_utcOffset = offsetOf("Exif.Photo.OffsetTimeOriginal");
     }
     if (m_dateTime.isNull()) {
         it = data.findKey(Exiv2::ExifKey("Exif.Image.DateTime"));
         if (it != data.end()) {
             m_dateTime = toDateTime(it->value());
+            m_utcOffset = offsetOf("Exif.Photo.OffsetTime");
         }
     }
 
@@ -590,15 +603,15 @@ ExivFilterModel::ExivFilterModel()
 
 QString Exiv2Extractor::dateTimeText() const
 {
-    QDateTime dt = m_dateTime;
-    if (dt.isNull()) {
-        dt = m_item.time(KFileItem::ModificationTime);
+    if (!m_dateTime.isNull()) {
+        return PhotoTime::format(m_dateTime, m_utcOffset);
     }
-    if (dt.isNull()) {
+    // No date in the picture: the file's time, shown in this computer's time zone
+    const QDateTime modified = m_item.time(KFileItem::ModificationTime).toLocalTime();
+    if (modified.isNull()) {
         return {};
     }
-    // Date and time on one line
-    return QLocale().toString(dt, QLocale::LongFormat);
+    return PhotoTime::format(modified, modified.offsetFromUtc(), modified.timeZoneAbbreviation());
 }
 
 void Exiv2Extractor::initPhotoSummary(const Exiv2::ExifData &data)

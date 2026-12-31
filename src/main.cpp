@@ -153,6 +153,7 @@ int main(int argc, char **argv)
     QObject::connect(&tracker, &FileSystemTracker::imageAdded, &processor, &Koko::Processor::addFile);
     QObject::connect(&tracker, &FileSystemTracker::imageRemoved, &processor, &Koko::Processor::removeFile);
     QObject::connect(&tracker, &FileSystemTracker::initialScanComplete, &processor, &Koko::Processor::initialScanCompleted);
+    QObject::connect(&tracker, &FileSystemTracker::scanStarted, &processor, &Koko::Processor::scanStarted);
 
     // Look for faces only once indexing is quiet, so the two do not compete
     const auto scanFaces = [&processor] {

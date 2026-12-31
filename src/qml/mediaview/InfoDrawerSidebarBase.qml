@@ -20,6 +20,8 @@ Flickable {
     required property Koko.Exiv2Extractor extractor
     required property Koko.NavigationActions navigationActions
 
+    signal mapRequested(real latitude, real longitude)
+
     component RatingButton: QQC2.AbstractButton {
         id: startDelegate
 
@@ -87,6 +89,7 @@ Flickable {
         DetailsSummary {
             Layout.fillWidth: true
             extractor: flickable.extractor
+            onMapRequested: (latitude, longitude) => flickable.mapRequested(latitude, longitude)
         }
 
         Repeater {

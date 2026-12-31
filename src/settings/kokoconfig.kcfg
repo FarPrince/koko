@@ -36,6 +36,10 @@ SPDX-License-Identifier: LGPL-2.1-or-later
             <label>Show a thumbnail carousel in image view</label>
             <default>true</default>
         </entry>
+        <entry name="FilmstripSize" type="Int">
+            <label>Height of the thumbnails below the viewed picture, 0 for the icon size</label>
+            <default>0</default>
+        </entry>
         <entry name="SavedFolders" type="PathList">
             <label>List of saved folders.</label>
         </entry>

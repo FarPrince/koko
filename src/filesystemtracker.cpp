@@ -263,6 +263,7 @@ void FileSystemTracker::scan(const QStringList &folders, const QString &scope)
         },
         Qt::QueuedConnection);
 
+    Q_EMIT scanStarted();
     fetcher->fetch();
 
     QSqlDatabase::database("fstracker").transaction();

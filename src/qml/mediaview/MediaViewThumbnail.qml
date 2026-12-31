@@ -37,7 +37,7 @@ Controls.ItemDelegate {
 
             anchors.centerIn: parent
             source: "chronometer-symbolic"
-            width: Kirigami.Units.iconSizes.large
+            width: Math.min(Kirigami.Units.iconSizes.large, parent.parent.width / 2)
             height: width
             visible: !image.thumbnailReady
         }
@@ -46,7 +46,8 @@ Controls.ItemDelegate {
             id: image
             anchors.centerIn: parent
 
-            width: Koko.Config.iconSize
+            // Fills the tile, which the user can resize
+            width: Math.max(0, root.width - Kirigami.Units.largeSpacing)
             height: width
 
             fileItem: root.fileItem

@@ -5,7 +5,7 @@
 
 Name:           koko-gallery
 Version:        26.12.0
-Release:        4%{?dist}
+Release:        5%{?dist}
 Summary:        Samsung-style photo gallery based on KDE Koko
 License:        LGPL-2.1-or-later AND LGPL-2.0-or-later AND (GPL-2.0-only OR GPL-3.0-only) AND BSD-2-Clause AND CC-BY-4.0
 URL:            https://github.com/FarPrince/koko
@@ -91,6 +91,12 @@ install -Dm644 icons/koko-gallery.svg %{buildroot}%{_datadir}/icons/hicolor/scal
 %{_datadir}/icons/hicolor/scalable/apps/koko-gallery.svg
 
 %changelog
+* Thu Dec 31 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-5
+- Drag to resize the thumbnails under a picture
+- Show picture times in their recorded time zone, not UTC
+- The small map opens the Gallery map at that spot
+- Progress bar while pictures are being read
+
 * Thu Dec 31 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-4
 - The Folders view starts at the added folders
 - Views keep their scroll position while pictures are being indexed

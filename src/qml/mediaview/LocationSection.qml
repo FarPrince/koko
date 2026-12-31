@@ -20,6 +20,9 @@ ColumnLayout {
         + "#map=15/" + latitude + "/" + longitude
     property string placeName
 
+    // The small map was clicked: show this spot among all pictures
+    signal mapRequested()
+
     spacing: Kirigami.Units.smallSpacing
 
     Kirigami.Heading {
@@ -87,7 +90,12 @@ ColumnLayout {
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: Qt.openUrlExternally(root.osmUrl)
+            hoverEnabled: true
+            onClicked: root.mapRequested()
+
+            QQC2.ToolTip.text: i18nc("@info:tooltip", "Show on the map with your other pictures")
+            QQC2.ToolTip.visible: containsMouse
+            QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
         }
 
         QQC2.Label {

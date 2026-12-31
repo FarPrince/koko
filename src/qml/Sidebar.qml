@@ -164,6 +164,58 @@ Kirigami.OverlayDrawer {
                 Layout.fillHeight: true
             }
 
+            // What the crawl is doing, only while it runs
+            ColumnLayout {
+                id: crawlProgress
+
+                readonly property bool reading: kokoProcessor.total > kokoProcessor.done
+                readonly property bool findingFaces: Koko.FaceIndexer.running
+                readonly property int done: reading ? kokoProcessor.done : findingFaces ? Koko.FaceIndexer.processed : 0
+                readonly property int total: reading ? kokoProcessor.total : findingFaces ? Koko.FaceIndexer.total : 0
+                readonly property string title: reading ? i18nc("@info:progress", "Reading pictures")
+                    : findingFaces ? i18nc("@info:progress", "Finding faces")
+                    : i18nc("@info:progress", "Looking for pictures")
+                readonly property string count: total > 0 ? i18nc("@info:progress", "%1 of %2", done.toLocaleString(Qt.locale(), "f", 0), total.toLocaleString(Qt.locale(), "f", 0)) : ""
+
+                visible: reading || findingFaces || kokoProcessor.scanning
+                Layout.fillWidth: true
+                Layout.margins: Kirigami.Units.smallSpacing
+                spacing: Kirigami.Units.smallSpacing
+
+                QQC2.Label {
+                    visible: !root.iconOnly
+                    Layout.fillWidth: true
+                    text: crawlProgress.title
+                    wrapMode: Text.Wrap
+                    font: Kirigami.Theme.smallFont
+                    horizontalAlignment: root.expanded ? Text.AlignLeft : Text.AlignHCenter
+                }
+
+                QQC2.ProgressBar {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 0
+                    from: 0
+                    to: Math.max(1, crawlProgress.total)
+                    value: crawlProgress.done
+                    indeterminate: crawlProgress.total === 0
+                    Accessible.name: crawlProgress.title
+                }
+
+                QQC2.Label {
+                    visible: root.expanded && !root.iconOnly && text.length > 0
+                    Layout.fillWidth: true
+                    text: crawlProgress.count
+                    font: Kirigami.Theme.smallFont
+                    opacity: 0.7
+                }
+
+                HoverHandler {
+                    id: progressHover
+                }
+                QQC2.ToolTip.text: crawlProgress.count.length > 0 ? crawlProgress.title + ": " + crawlProgress.count : crawlProgress.title
+                QQC2.ToolTip.visible: progressHover.hovered && (root.iconOnly || !root.expanded)
+            }
+
             QQC2.ToolButton {
                 // Narrower windows always show the icon rail
                 visible: root.mainWindow.isExpanded
