@@ -5,6 +5,7 @@
  */
 
 #include "filesystemimagefetcher.h"
+#include "librarypaths.h"
 
 #include <QDirIterator>
 #include <QMimeDatabase>
@@ -29,8 +30,10 @@ void FileSystemImageFetcher::slotProcess()
 {
     QMimeDatabase db;
 
-    for (const QString &folder : std::as_const(m_folders)) {
-        QDirIterator it(folder, QDirIterator::Subdirectories);
+    // Walked by hand, to go into hidden folders but not into the junk ones
+    QStringList pending = m_folders;
+    while (!pending.isEmpty()) {
+        QDirIterator it(pending.takeLast(), QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot);
         while (it.hasNext()) {
             if (m_cancelled && m_cancelled->load()) {
                 return;
@@ -39,6 +42,13 @@ void FileSystemImageFetcher::slotProcess()
             const auto fileInfo = it.fileInfo();
 
             if (fileInfo.isDir()) {
+                if (!fileInfo.isSymLink() && !LibraryPaths::isJunkFolder(it.fileName())) {
+                    pending << filePath;
+                }
+                continue;
+            }
+            // Hidden files are leftovers such as ._ copies and .trashed- photos
+            if (fileInfo.isHidden()) {
                 continue;
             }
 

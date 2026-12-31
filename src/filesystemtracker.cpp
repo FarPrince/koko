@@ -122,7 +122,7 @@ void FileSystemTracker::slotImageResult(const QString &file)
 {
     QString filePath = file;
     filePath.replace("file://", "");
-    if (m_cancelled || !LibraryPaths::contains(filePath, m_roots, m_removed)) {
+    if (m_cancelled || QFileInfo(filePath).isHidden() || !LibraryPaths::contains(filePath, m_roots, m_removed)) {
         return;
     }
     QSqlQuery query(QSqlDatabase::database("fstracker"));
