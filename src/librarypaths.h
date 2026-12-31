@@ -38,6 +38,26 @@ inline bool contains(const QString &path, const QStringList &roots, const QStrin
     return included >= 0 && included > closestMatch(path, removed);
 }
 
+/*!
+ * The listed folder a shown file hangs under: the outermost root that reaches it without a
+ * removed folder in between. Empty if the file is not shown.
+ */
+inline QString topFolder(const QString &path, const QStringList &roots, const QStringList &removed)
+{
+    QString top;
+    const qsizetype hidden = closestMatch(path, removed);
+    for (const QString &root : roots) {
+        if (root.isEmpty() || !isUnder(path, root)) {
+            continue;
+        }
+        const QString clean = QDir::cleanPath(root);
+        if (clean.size() > hidden && (top.isEmpty() || clean.size() < top.size())) {
+            top = clean;
+        }
+    }
+    return top;
+}
+
 inline void add(const QString &folder, const QStringList &defaultRoots, QStringList &added, QStringList &removed)
 {
     const QString path = QDir::cleanPath(folder);

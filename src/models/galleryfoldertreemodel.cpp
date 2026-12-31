@@ -15,21 +15,12 @@
 #include <QVariantMap>
 
 #include "imagestorage.h"
+#include "../library.h"
 
 using namespace Qt::StringLiterals;
 
 namespace
 {
-// Folders above this are not listed: the home folder for files in $HOME, the root otherwise
-QString boundaryFor(const QString &filePath)
-{
-    const QString home = QDir::cleanPath(QDir::homePath());
-    if (!home.isEmpty() && home != u"/"_s && filePath.startsWith(home + u'/')) {
-        return home;
-    }
-    return u"/"_s;
-}
-
 QString parentPathOf(const QString &path)
 {
     const int idx = path.lastIndexOf(u'/');
@@ -41,6 +32,9 @@ GalleryFolderTreeModel::GalleryFolderTreeModel(QObject *parent)
     : QAbstractListModel(parent)
 {
     connect(ImageStorage::instance(), &ImageStorage::storageModified, this, &GalleryFolderTreeModel::rebuild);
+    // Adding a folder whose pictures are already indexed changes only where the tree starts
+    connect(Config::self(), &Config::AddedFoldersChanged, this, &GalleryFolderTreeModel::rebuild);
+    connect(Config::self(), &Config::RemovedFoldersChanged, this, &GalleryFolderTreeModel::rebuild);
     rebuild();
 }
 
@@ -185,16 +179,21 @@ void GalleryFolderTreeModel::rebuild()
     QHash<QString, Folder> folders;
     QHash<QString, QStringList> filesByFolder;
 
+    const QStringList roots = Library::roots();
+    const QStringList removed = Config::self()->removedFolders();
+
     const KFileItemList items = ImageStorage::instance()->imagesForAll();
     for (const KFileItem &item : items) {
         const QString file = item.localPath();
-        if (file.isEmpty()) {
+        // The tree starts at the added folders themselves, never at their parents
+        const QString top = file.isEmpty() ? QString() : LibraryPaths::topFolder(file, roots, removed);
+        if (top.isEmpty()) {
             continue;
         }
         const QString dir = parentPathOf(file);
         filesByFolder[dir] << file;
 
-        const QString boundary = boundaryFor(file);
+        const QString boundary = parentPathOf(top);
         QString current = dir;
         bool direct = true;
         while (current != boundary && current != u"/"_s) {
