@@ -15,3 +15,8 @@ ecm_add_test(reversegeocodertest.cpp ../src/reversegeocoder.cpp ../src/kdtree.cp
     TEST_NAME "reversegeocodertest"
     LINK_LIBRARIES Qt::Test
 )
+
+ecm_add_test(librarypathstest.cpp
+    TEST_NAME "librarypathstest"
+    LINK_LIBRARIES Qt::Test
+)

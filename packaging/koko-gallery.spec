@@ -5,7 +5,7 @@
 
 Name:           koko-gallery
 Version:        26.12.0
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Samsung-style photo gallery based on KDE Koko
 License:        LGPL-2.1-or-later AND LGPL-2.0-or-later AND (GPL-2.0-only OR GPL-3.0-only) AND BSD-2-Clause AND CC-BY-4.0
 URL:            https://github.com/FarPrince/koko
@@ -78,15 +78,20 @@ EOF
 chmod 755 %{buildroot}%{_bindir}/koko-gallery
 desktop=%{buildroot}%{_datadir}/applications/koko-gallery.desktop
 cp %{buildroot}%{appprefix}/share/applications/org.kde.koko.desktop $desktop
-sed -i -e 's/^Name\(\[[^]]*\]\)\?=.*/Name\1=Koko Gallery/' -e 's/^Exec=koko/Exec=koko-gallery/' -e '/^DBusActivatable/d' $desktop
+sed -i -e 's/^Name\(\[[^]]*\]\)\?=.*/Name\1=Gallery/' -e 's/^Icon=.*/Icon=koko-gallery/' -e 's/^Exec=koko/Exec=koko-gallery/' -e '/^DBusActivatable/d' $desktop
 desktop-file-validate $desktop
+# The launcher does not search /opt, so the icon also goes to the system theme
+install -Dm644 icons/koko-gallery.svg %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/koko-gallery.svg
 
 %files
 %license LICENSES/*
 %{appprefix}
 %{_bindir}/koko-gallery
 %{_datadir}/applications/koko-gallery.desktop
+%{_datadir}/icons/hicolor/scalable/apps/koko-gallery.svg
 
 %changelog
+* Thu Dec 31 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-2
+- Name and icon "Gallery", add and remove folders, standard KDE backgrounds, readable sidebar
 * Wed Dec 30 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-1
 - First side-by-side build

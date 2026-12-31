@@ -13,9 +13,9 @@
 
 using namespace Qt::StringLiterals;
 
-FileSystemImageFetcher::FileSystemImageFetcher(const QString &folder, QObject *parent)
+FileSystemImageFetcher::FileSystemImageFetcher(const QStringList &folders, QObject *parent)
     : QObject(parent)
-    , m_folder(folder)
+    , m_folders(folders)
 {
 }
 
@@ -28,18 +28,20 @@ void FileSystemImageFetcher::slotProcess()
 {
     QMimeDatabase db;
 
-    QDirIterator it(m_folder, QDirIterator::Subdirectories);
-    while (it.hasNext()) {
-        const QString filePath = it.next();
-        const auto fileInfo = it.fileInfo();
+    for (const QString &folder : std::as_const(m_folders)) {
+        QDirIterator it(folder, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            const QString filePath = it.next();
+            const auto fileInfo = it.fileInfo();
 
-        if (fileInfo.isDir()) {
-            continue;
-        }
+            if (fileInfo.isDir()) {
+                continue;
+            }
 
-        const auto mimetype = db.mimeTypeForFile(filePath, QMimeDatabase::MatchMode::MatchExtension).name();
-        if (mimetype.startsWith("image/"_L1) || mimetype.startsWith("video/"_L1)) {
-            Q_EMIT imageResult(filePath);
+            const auto mimetype = db.mimeTypeForFile(filePath, QMimeDatabase::MatchMode::MatchExtension).name();
+            if (mimetype.startsWith("image/"_L1) || mimetype.startsWith("video/"_L1)) {
+                Q_EMIT imageResult(filePath);
+            }
         }
     }
 

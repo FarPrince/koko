@@ -19,8 +19,8 @@ public:
     explicit FileSystemTracker(QObject *parent = nullptr);
     virtual ~FileSystemTracker();
 
-    void setFolder(const QString &folder);
-    QString folder() const;
+    // Sets the folders to index and hidden ones, then rescans everything
+    void setLibrary(const QStringList &roots, const QStringList &removed);
 
     void setSubFolder(const QString &folder);
     void reindexSubFolder();
@@ -39,10 +39,14 @@ protected:
 private slots:
     void slotNewFiles(const QStringList &files);
     void slotImageResult(const QString &filePath);
-    void slotFetchFinished();
 
 private:
-    QString m_folder;
+    void scan(const QStringList &folders, const QString &scope);
+    void slotFetchFinished(const QString &scope);
+
+private:
+    QStringList m_roots;
+    QStringList m_removed;
     QString m_subFolder;
     QSet<QString> m_filePaths;
 };

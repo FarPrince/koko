@@ -40,6 +40,7 @@
 #include "galleryopenmodel.h"
 #include "imagestorage.h"
 #include "kokoconfig.h"
+#include "library.h"
 #include "processor.h"
 #include "version.h"
 
@@ -70,9 +71,9 @@ int main(int argc, char **argv)
     KLocalizedString::setApplicationDomain("koko");
 
     KAboutData aboutData(QStringLiteral("koko"),
-                         xi18nc("@title", "<application>Koko</application>"),
+                         xi18nc("@title", "<application>Gallery</application>"),
                          QStringLiteral(KOKO_VERSION_STRING),
-                         xi18nc("@title", "Koko is an image viewer for your image collection."),
+                         xi18nc("@title", "Gallery shows your pictures and videos, based on KDE Koko."),
                          KAboutLicense::LGPL,
                          xi18nc("@info:credit", "(c) 2013-%1 KDE Contributors", QString::number(QDate::currentDate().year())),
                          QString(),
@@ -99,7 +100,12 @@ int main(int argc, char **argv)
 
     aboutData.addAuthor(i18nc("@info:credit", "Oliver Beard"), i18nc("@info:credit", "Developer"), QStringLiteral("olib141@outlook.com"));
 
+    aboutData.setProgramLogo(QIcon::fromTheme(QStringLiteral("koko-gallery")));
     KAboutData::setApplicationData(aboutData);
+#ifdef KOKO_DBUS_DOMAIN
+    // Matches koko-gallery.desktop, so the task manager shows its name and icon
+    QGuiApplication::setDesktopFileName(QStringLiteral("koko-gallery"));
+#endif
     KCrash::initialize();
 
     ColorSchemer colorScheme;
@@ -112,7 +118,7 @@ int main(int argc, char **argv)
     parser.process(app);
     aboutData.processCommandLine(&parser);
 
-    QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("org.kde.koko")));
+    QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("koko-gallery")));
 
     if (parser.isSet("reset") || ImageStorage::shouldReset()) {
         ImageStorage::reset();
@@ -123,9 +129,6 @@ int main(int argc, char **argv)
     QCoreApplication::setOrganizationDomain(QStringLiteral(KOKO_DBUS_DOMAIN));
 #endif
     KDBusService service(KDBusService::Multiple);
-
-    const QStringList locations = QStandardPaths::standardLocations(QStandardPaths::PicturesLocation);
-    Q_ASSERT(locations.size() >= 1);
 
     const QUrl currentDirPath = QUrl::fromLocalFile(QDir::currentPath().append('/'));
 
@@ -156,25 +159,37 @@ int main(int argc, char **argv)
 #else
     const QString trackerServiceName = QStringLiteral("org.kde.koko.FileSystemTracker");
 #endif
-    const QString imageDirLocation = locations.first();
+    const auto updateLibrary = [&tracker] {
+        const QStringList roots = Library::roots();
+        const QStringList removed = Config::self()->removedFolders();
+        QMetaObject::invokeMethod(&tracker, [&tracker, roots, removed] {
+            tracker.setLibrary(roots, removed);
+        });
+    };
 
     // Only permit one instance of the tracker per all instances of the application
     QObject::connect(sessionBusInterface,
                      &QDBusConnectionInterface::serviceRegistered,
                      &app,
-                     [&trackerServiceName, &tracker, &trackerThread, &imageDirLocation](const QString &service) {
+                     [&trackerServiceName, &tracker, &trackerThread, updateLibrary](const QString &service) {
                          if (service == trackerServiceName) {
                              QObject::connect(&trackerThread, &QThread::started, &tracker, &FileSystemTracker::setupDb);
                              trackerThread.start();
 
-                             QMetaObject::invokeMethod(&tracker, [&tracker, imageDirLocation]() {
-                                 tracker.setFolder(imageDirLocation);
-                                 tracker.setSubFolder(tracker.folder());
-                             });
+                             updateLibrary();
 
                              qInfo() << "FileSystemTracker: Now tracking";
                          }
                      });
+
+    // Only the instance that runs the tracker rescans
+    const auto rescan = [&trackerThread, updateLibrary] {
+        if (trackerThread.isRunning()) {
+            updateLibrary();
+        }
+    };
+    QObject::connect(Config::self(), &Config::AddedFoldersChanged, &app, rescan);
+    QObject::connect(Config::self(), &Config::RemovedFoldersChanged, &app, rescan);
 
     sessionBusInterface->registerService(trackerServiceName, QDBusConnectionInterface::ServiceQueueOptions::QueueService);
 

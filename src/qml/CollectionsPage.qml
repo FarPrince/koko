@@ -27,7 +27,8 @@ Kirigami.Page {
     property int favoriteCount: 0
 
     title: i18nc("@title", "Collections")
-    background: RoundedPanel {}
+    Kirigami.Theme.colorSet: Kirigami.Theme.View
+    Kirigami.Theme.inherit: false
 
     function openPage(name: string, pageTitle: string): void {
         if (!page.mainWindow) {
@@ -88,6 +89,10 @@ Kirigami.Page {
         Layout.fillWidth: true
         Layout.preferredHeight: Kirigami.Units.gridUnit * 9
         Layout.preferredWidth: 1
+        leftPadding: Kirigami.Units.gridUnit
+        rightPadding: Kirigami.Units.gridUnit
+        topPadding: Kirigami.Units.gridUnit
+        bottomPadding: Kirigami.Units.gridUnit
 
         background: Rectangle {
             color: Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, card.accent, 0.14)

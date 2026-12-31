@@ -146,7 +146,6 @@ ecm_target_qml_sources(koko_static SOURCES
     qml/FavoritesPage.qml
     qml/PictureBrowser.qml
     qml/FolderMosaic.qml
-    qml/RoundedPanel.qml
     qml/PeoplePage.qml
     qml/PersonPage.qml
     qml/ShareAction.qml

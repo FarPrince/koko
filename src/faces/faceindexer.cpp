@@ -182,7 +182,7 @@ void FaceIndexer::checkAvailability()
     bool available = false;
     QString status;
     if (!FaceDetector::openCvSupport()) {
-        status = tr("Koko was built without OpenCV, so face recognition is disabled.");
+        status = tr("Gallery was built without OpenCV, so face recognition is disabled.");
     } else if (!QFileInfo::exists(FaceDetector::detectorModelFile()) || !QFileInfo::exists(FaceDetector::recognizerModelFile())) {
         status = tr("The face recognition models are not downloaded yet.");
     } else {

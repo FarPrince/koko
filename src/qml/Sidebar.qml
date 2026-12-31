@@ -105,67 +105,46 @@ Kirigami.OverlayDrawer {
             Repeater {
                 model: root.destinations
 
-                QQC2.AbstractButton {
+                QQC2.ItemDelegate {
                     id: delegate
 
                     required property int index
                     required property var modelData
-                    readonly property bool current: root.mainWindow.currentDestination === index
+                    readonly property color foreground: highlighted || down ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
 
                     Layout.fillWidth: true
-                    Layout.preferredHeight: root.expanded ? Kirigami.Units.gridUnit * 3 : Kirigami.Units.gridUnit * 4
-                    Layout.bottomMargin: root.expanded ? 0 : Kirigami.Units.smallSpacing
+                    Layout.preferredHeight: root.expanded ? Kirigami.Units.gridUnit * 2.5 : Kirigami.Units.gridUnit * 3.5
+                    padding: Kirigami.Units.smallSpacing
 
-                    checkable: false
+                    highlighted: root.mainWindow.currentDestination === index
                     Accessible.role: Accessible.PageTab
                     Accessible.name: modelData.label
                     Keys.onReturnPressed: clicked()
 
                     onClicked: root.mainWindow.openDestination(index)
 
-                    // No default background: the pill is drawn in contentItem
-                    background: null
-
-                    contentItem: Item {
-                        // Pill indicator
-                        Rectangle {
-                            id: pill
-                            readonly property real pillHeight: root.expanded ? parent.height : Kirigami.Units.gridUnit * 2
-                            width: root.expanded ? parent.width : Kirigami.Units.gridUnit * 3.5
-                            height: pillHeight
-                            radius: height / 2
-                            x: (parent.width - width) / 2
-                            y: root.expanded ? 0 : Kirigami.Units.smallSpacing
-                            color: delegate.current ? Kirigami.Theme.highlightColor
-                                 : (delegate.hovered || delegate.activeFocus) ? Qt.alpha(Kirigami.Theme.textColor, 0.08)
-                                 : "transparent"
-                            opacity: delegate.current ? 0.25 : 1
-                            Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
-                        }
+                    contentItem: GridLayout {
+                        flow: root.expanded ? GridLayout.LeftToRight : GridLayout.TopToBottom
+                        columnSpacing: Kirigami.Units.largeSpacing
+                        rowSpacing: Kirigami.Units.smallSpacing
 
                         Kirigami.Icon {
-                            id: icon
                             source: delegate.modelData.icon
-                            width: Kirigami.Units.iconSizes.smallMedium
-                            height: width
-                            color: delegate.current ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
-                            x: root.expanded ? Kirigami.Units.gridUnit : (parent.width - width) / 2
-                            y: pill.y + (pill.height - height) / 2
+                            Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                            Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                            Layout.alignment: root.expanded ? Qt.AlignVCenter : Qt.AlignHCenter
+                            Layout.leftMargin: root.expanded ? Kirigami.Units.largeSpacing : 0
+                            color: delegate.foreground
+                            isMask: true
                         }
 
                         QQC2.Label {
+                            Layout.fillWidth: true
                             text: delegate.modelData.label
                             elide: Text.ElideRight
-                            font.weight: delegate.current ? Font.DemiBold : Font.Normal
-                            color: delegate.current ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
-                            font.pointSize: root.expanded ? Kirigami.Theme.defaultFont.pointSize
-                                                          : Kirigami.Theme.smallFont.pointSize
+                            color: delegate.foreground
+                            font: root.expanded ? Kirigami.Theme.defaultFont : Kirigami.Theme.smallFont
                             horizontalAlignment: root.expanded ? Text.AlignLeft : Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                            x: root.expanded ? icon.x + icon.width + Kirigami.Units.largeSpacing : 0
-                            y: root.expanded ? 0 : pill.y + pill.height + Kirigami.Units.smallSpacing
-                            width: root.expanded ? parent.width - x - Kirigami.Units.largeSpacing : parent.width
-                            height: root.expanded ? parent.height : Kirigami.Units.gridUnit
                         }
                     }
                 }

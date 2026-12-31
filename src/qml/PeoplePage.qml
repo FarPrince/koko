@@ -75,7 +75,7 @@ Kirigami.ScrollablePage {
     Kirigami.PromptDialog {
         id: downloadDialog
         title: i18nc("@title:window", "Download face models?")
-        subtitle: i18nc("@info", "Koko will download two small face recognition models (about 40 MB in total) from the OpenCV Zoo on GitHub into %1. Photos never leave your computer.", Koko.FaceIndexer.modelDirectory)
+        subtitle: i18nc("@info", "Gallery will download two small face recognition models (about 40 MB in total) from the OpenCV Zoo on GitHub into %1. Photos never leave your computer.", Koko.FaceIndexer.modelDirectory)
         standardButtons: Kirigami.Dialog.Cancel
         customFooterActions: [
             Kirigami.Action {

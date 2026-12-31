@@ -70,6 +70,6 @@ std::unique_ptr<FaceDetector> FaceDetector::create()
 #ifdef KOKO_HAVE_OPENCV
     return std::make_unique<OpenCvFaceDetector>(detectorModelFile(), recognizerModelFile());
 #else
-    return std::make_unique<NullFaceDetector>(QStringLiteral("Koko was built without OpenCV; face recognition is disabled."));
+    return std::make_unique<NullFaceDetector>(QStringLiteral("Gallery was built without OpenCV; face recognition is disabled."));
 #endif
 }

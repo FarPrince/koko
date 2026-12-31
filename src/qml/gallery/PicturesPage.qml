@@ -33,7 +33,8 @@ Kirigami.Page {
 
     title: i18nc("@title", "Pictures")
     padding: Kirigami.Units.largeSpacing
-    background: Koko.RoundedPanel {}
+    Kirigami.Theme.colorSet: Kirigami.Theme.View
+    Kirigami.Theme.inherit: false
 
     property int pendingMediaViewIndex: -1
 
