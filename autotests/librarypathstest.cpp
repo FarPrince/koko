@@ -46,6 +46,20 @@ private Q_SLOTS:
         LibraryPaths::remove(u"/home/u/Pictures"_s, pictures, added, removed);
         QVERIFY(!shown(u"/home/u/Pictures/a.jpg"_s));
     }
+
+    void treeStartsAtListedFolders()
+    {
+        const QStringList roots{u"/home/u/Pictures"_s, u"/media/disk/a/Holiday"_s, u"/home/u/Pictures/Scans"_s};
+        const auto top = [&roots](const QString &path, const QStringList &removed = {}) {
+            return LibraryPaths::topFolder(path, roots, removed);
+        };
+
+        QCOMPARE(top(u"/media/disk/a/Holiday/2026/x.jpg"_s), u"/media/disk/a/Holiday"_s);
+        QCOMPARE(top(u"/home/u/Pictures/Scans/x.jpg"_s), u"/home/u/Pictures"_s);
+        // Removing a folder in between leaves the re-added one on its own
+        QCOMPARE(top(u"/home/u/Pictures/Scans/x.jpg"_s, {u"/home/u/Pictures"_s}), u"/home/u/Pictures/Scans"_s);
+        QCOMPARE(top(u"/media/disk/a/x.jpg"_s), QString());
+    }
 };
 
 QTEST_GUILESS_MAIN(LibraryPathsTest)
