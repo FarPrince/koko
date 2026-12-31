@@ -13,6 +13,7 @@
 #include <QAbstractListModel>
 #include <QDateTime>
 
+#include <QSize>
 #include <optional>
 #include <QObject>
 #include <QSortFilterProxyModel>
