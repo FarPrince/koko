@@ -245,6 +245,10 @@ int main(int argc, char **argv)
     // very small difference as they as they are subclasses of the same thing
     engine.loadFromModule(u"org.kde.koko"_s, u"Main"_s);
 
+    // Closing the window must end the app. Background jobs such as thumbnail previews hold
+    // Qt's quit lock, which otherwise keeps the process running with no window.
+    QObject::connect(&app, &QGuiApplication::lastWindowClosed, &app, &QCoreApplication::quit, Qt::QueuedConnection);
+
     int rt = app.exec();
 
     // Stop whatever is still running; the next start picks up where this one left off
