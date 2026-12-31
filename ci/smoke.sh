@@ -45,9 +45,13 @@ echo "stored at first close: $(stored)"; close_app; sleep 2; echo "stored after 
 stop k
 start l 7
 for n in $(seq 1 80); do [ "$(stored)" -ge 20000 ] && break; sleep 3; done; echo "stored at the end: $(stored), waited $((n*3))s"
-click 100 175 4; shot k1-collections
-click 72 779 4; shot k2-collapsed
-close_app
+sleep 8
+xdotool mousemove 700 500; for n in $(seq 1 30); do xdotool click 5; sleep 0.05; done; sleep 2; shot m1-scrolled
+for n in $(seq 1 30); do xdotool click 5; sleep 0.05; done; sleep 2; shot m2-scrolled-further
+xdotool mousemove 1268 300 mousedown 1; xdotool mousemove 1268 600; sleep 1; xdotool mouseup 1; sleep 2; shot m3-scrollbar
+click 400 300 6; shot m4-viewer
+click 21 22 6; shot m5-back
+echo "closing when idle"; close_app
 stop l
 
 for f in $OUT/*.png; do echo "=====IMG $(basename $f .png)"; magick "$f" -crop 1280x800+0+0 -resize 800x -quality 55 jpg:- | base64; echo "=====END"; done
