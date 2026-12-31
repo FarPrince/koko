@@ -204,6 +204,11 @@ void ImageStorage::removeImage(const QString &filePath)
 
 void ImageStorage::processImagesComplete()
 {
+    // Places no picture refers to any more. This reads every row, so not once per picture.
+    QSqlQuery query;
+    if (!query.exec("DELETE FROM LOCATIONS WHERE id NOT IN (SELECT DISTINCT location FROM files WHERE location IS NOT NULL)")) {
+        qDebug() << "Loc del" << query.lastError();
+    }
     emit storageModified();
 }
 
@@ -719,14 +724,9 @@ void ImageStorage::removeImageInternal(const QString &filePath)
         qDebug() << "FILE del" << query.lastError();
     }
 
-    QSqlQuery query2;
-    query2.prepare("DELETE FROM LOCATIONS WHERE id NOT IN (SELECT DISTINCT location FROM files WHERE location IS NOT NULL)");
-    if (!query2.exec()) {
-        qDebug() << "Loc del" << query2.lastError();
-    }
-
     QSqlQuery query3;
-    query3.prepare("DELETE FROM TAGS WHERE url NOT IN (SELECT DISTINCT url FROM files)");
+    query3.prepare("DELETE FROM TAGS WHERE url = ?");
+    query3.addBindValue(filePath);
     if (!query3.exec()) {
         qDebug() << "tag delete" << query3.lastError();
     }

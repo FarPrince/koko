@@ -10,19 +10,18 @@
 
 #include <QEventLoop>
 #include <QFileInfo>
-#include <QThreadPool>
+#include <QThread>
 
 using namespace Koko;
 
 Processor::Processor(QObject *parent)
     : QObject(parent)
     , m_numFiles(0)
-    , m_processing(false)
     , m_initialScanDone(false)
 {
     connect(&m_commitTimer, &CommitTimer::timeout, this, [&]() {
         ImageStorage::instance()->processImagesComplete();
-        if (m_files.isEmpty()) {
+        if (idle()) {
             m_geoCoder.deinit();
             if (m_numFiles && m_initialScanDone)
                 emit finishedChanged();
@@ -30,6 +29,10 @@ Processor::Processor(QObject *parent)
     });
 
     connect(this, &Processor::numFilesChanged, &m_commitTimer, &CommitTimer::start);
+
+    // Leave cores free for the interface
+    m_pool.setMaxThreadCount(qBound(1, QThread::idealThreadCount() - 2, 4));
+    m_pool.setThreadPriority(QThread::LowPriority);
 }
 
 void Processor::addFile(const QString &filePath)
@@ -43,6 +46,7 @@ void Processor::addFile(const QString &filePath)
 
 void Processor::removeFile(const QString &filePath)
 {
+    m_files.removeAll(filePath);
     ImageStorage::instance()->removeImage(filePath);
     m_numFiles--;
 
@@ -65,25 +69,27 @@ int Processor::numFiles() const
 
 void Processor::process()
 {
-    if (m_processing)
-        return;
+    while (m_running < m_pool.maxThreadCount() && !m_files.isEmpty()) {
+        QString path = m_files.takeLast().replace("file://", "");
 
-    if (m_files.isEmpty()) {
-        return;
+        ImageProcessorRunnable *runnable = new ImageProcessorRunnable(path, &m_geoCoder);
+        connect(runnable, &ImageProcessorRunnable::finished, this, &Processor::slotFinished);
+
+        ++m_running;
+        m_pool.start(runnable);
     }
+}
 
-    m_processing = true;
-    QString path = m_files.takeLast().replace("file://", "");
-
-    ImageProcessorRunnable *runnable = new ImageProcessorRunnable(path, &m_geoCoder);
-    connect(runnable, &ImageProcessorRunnable::finished, this, &Processor::slotFinished);
-
-    QThreadPool::globalInstance()->start(runnable);
+void Processor::stop()
+{
+    m_files.clear();
+    m_pool.clear();
+    m_pool.waitForDone();
 }
 
 void Processor::slotFinished()
 {
-    m_processing = false;
+    --m_running;
     QTimer::singleShot(0, this, &Processor::process);
 
     emit initialProgressChanged();

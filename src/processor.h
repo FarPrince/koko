@@ -9,6 +9,7 @@
 
 #include <QObject>
 #include <QStringList>
+#include <QThreadPool>
 
 #include "committimer.h"
 #include "reversegeocoder.h"
@@ -24,6 +25,14 @@ class Processor : public QObject
 public:
     explicit Processor(QObject *parent = nullptr);
     ~Processor() = default;
+
+    // Nothing queued and nothing being read
+    bool idle() const
+    {
+        return m_files.isEmpty() && m_running == 0;
+    }
+    // Drops the queue and waits for the pictures being read, so the app can close
+    void stop();
 
     float initialProgress() const;
     int numFiles() const;
@@ -50,11 +59,13 @@ private slots:
 private:
     QStringList m_files;
     int m_numFiles;
-    bool m_processing;
+    int m_running = 0;
 
     CommitTimer m_commitTimer;
     ReverseGeoCoder m_geoCoder;
     bool m_initialScanDone;
+    // Last, so that it waits for its jobs before the geocoder they use goes away
+    QThreadPool m_pool;
 };
 
 }
