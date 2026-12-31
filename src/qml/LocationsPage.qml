@@ -85,6 +85,7 @@ Kirigami.Page {
 
     function fitAll(): void {
         const b = pins.bounds();
+        console.log("ZOOM fit ready", map.mapReady, "valid", b.valid, "size", map.width, map.height, "fitted", page.fitted);
         if (!map.mapReady || !b.valid || map.width <= 0 || map.height <= 0) {
             return;
         }
