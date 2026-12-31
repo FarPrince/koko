@@ -95,7 +95,8 @@ install -Dm644 icons/koko-gallery.svg %{buildroot}%{_datadir}/icons/hicolor/scal
 - The Folders view starts at the added folders
 - Views keep their scroll position while pictures are being indexed
 - The sidebar can be collapsed to icons
-- Faster indexing, the app closes while indexing, and Collections cards have padding
+- Faster indexing, a Pictures grid that stays responsive with thousands of pictures a day,
+  closing works, and Collections cards have padding
 * Thu Dec 31 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-3
 - Name and icon "Gallery", add and remove folders, standard KDE backgrounds, readable sidebar
 * Wed Dec 30 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-1
