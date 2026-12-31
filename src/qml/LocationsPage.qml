@@ -97,8 +97,9 @@ Kirigami.Page {
         page.fitted = true;
         const zoomLon = Math.log(360 * map.width / 256 / lonSpan) / Math.LN2;
         const zoomLat = Math.log(180 * map.height / 256 / latSpan) / Math.LN2;
-        map.center = QtPositioning.coordinate((b.minLatitude + b.maxLatitude) / 2, (b.minLongitude + b.maxLongitude) / 2);
+        // Zoom first, as in showStart
         map.zoomLevel = Math.max(1, Math.min(14, Math.floor(Math.min(zoomLon, zoomLat))));
+        map.center = QtPositioning.coordinate((b.minLatitude + b.maxLatitude) / 2, (b.minLongitude + b.maxLongitude) / 2);
     }
 
     // One row per pin, regrouped as the map zoom changes
@@ -180,7 +181,7 @@ Kirigami.Page {
                 zoomLevel: 2
                 // The list follows the map, once it has stopped moving
                 onCenterChanged: placeSorter.restart()
-                onZoomLevelChanged: { console.log("ZOOM", zoomLevel); placeSorter.restart(); }
+                onZoomLevelChanged: placeSorter.restart()
 
                 Timer {
                     id: placeSorter
@@ -307,7 +308,7 @@ Kirigami.Page {
                 }
                 Controls.RoundButton {
                     icon.name: "zoom-out-symbolic"
-                    onClicked: { console.log("ZOOM button", map.zoomLevel); map.zoomLevel -= 1; }
+                    onClicked: map.zoomLevel -= 1
                     Controls.ToolTip.text: i18nc("@info:tooltip", "Zoom out")
                     Controls.ToolTip.visible: hovered
                 }
