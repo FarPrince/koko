@@ -50,7 +50,7 @@ dates() { echo "== dates $1 (version $(db 'PRAGMA user_version'))"; db "select r
 
 export START_ARG=
 start d 25; shot d1-pictures; dates first
-click 200 140 8; shot d2-viewer
+click 330 180 8; shot d2-viewer
 xdotool key Right Right; sleep 4; shot d3-viewer-next
 click 21 22 5
 stop d
@@ -58,13 +58,13 @@ stop d
 db "update files set dateTime='2000-01-01T00:00:00'; PRAGMA user_version=0"
 start e 25; dates "after upgrade"
 click 100 175 4; shot e1-collections
-click 1083 147 8; shot e2-videos
+click 415 340 8; shot e2-videos
 stop e
 export START_ARG=$P/Trips/Munich/a.jpg
 start v 20; xdotool key i; sleep 6
 click 1100 340 14; shot v1-map
 xdotool mousemove 400 300 mousedown 1; for d in 100 200 300 400 500 600; do xdotool mousemove 400 $((300 + d)); sleep 0.2; done; xdotool mouseup 1; sleep 2
-for i in 1 2 3 4 5 6; do click 1242 118 1; done; sleep 10; shot v2-map-zoomed-out
+for i in 1 2 3 4 5 6 7 8; do click 822 111 1; done; sleep 10; shot v2-map-zoomed-out
 du -sh $HOME/.cache/QtLocation/* 2>/dev/null
 stop v
 
