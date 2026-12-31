@@ -1,19 +1,20 @@
 #!/bin/bash
 # Temporary: exercises the parts of the app not covered yet. Lives only on the test branch.
 export PATH=$PATH:/usr/bin/vendor_perl
-OUT=/tmp/shots; P=$HOME/Pictures; mkdir -p $OUT $P/People $P/Trips/Munich $HOME/.config $HOME/.local/share/Trash/{files,info}
+OUT=/tmp/shots; P=$HOME/Pictures; mkdir -p $OUT $P/People $P/Trips/Munich $HOME/.config $P/Screenshots $HOME/Extra $HOME/Extra2
 
 # --- sample faces: public domain / freely licensed portraits from Wikimedia Commons ---
 python3 -I ci/faces.py $P/People
 ls -la $P/People
 
 magick -size 1200x800 gradient:"#f6a04d-#223355" $P/Trips/Munich/a.jpg
-exiftool -q -overwrite_original -DateTimeOriginal="2026:12:28 16:32:00" -Model="Pixel 9 Pro" -GPSLatitude=48.137 -GPSLatitudeRef=N -GPSLongitude=11.575 -GPSLongitudeRef=E $P/Trips/Munich/a.jpg
-ffmpeg -loglevel error -y -f lavfi -i testsrc=size=640x360:rate=30 -f lavfi -i sine=frequency=440 -t 5 -c:v libx264 -pix_fmt yuv420p -c:a aac $P/Trips/clip.mp4
-magick -size 600x400 gradient:"#aa3333-#111111" $HOME/.local/share/Trash/files/deleted.jpg
-printf '[Trash Info]\nPath=%s\nDeletionDate=2026-12-29T10:00:00\n' "$P/deleted.jpg" > $HOME/.local/share/Trash/info/deleted.jpg.trashinfo
-printf '[General]\nSavedFolders=file:%s\n' "$P/Trips/Munich" > $HOME/.config/kokorc
-
+exiftool -q -overwrite_original -DateTimeOriginal="2026:12:28 16:32:00" -GPSLatitude=48.137 -GPSLatitudeRef=N -GPSLongitude=11.575 -GPSLongitudeRef=E $P/Trips/Munich/a.jpg
+magick -size 800x600 gradient:"#33aa66-#112233" $P/Screenshots/shot.png
+magick -size 800x600 gradient:"#aa33aa-#111111" $HOME/Extra/extra.jpg
+magick -size 800x600 gradient:"#3366cc-#eeeeee" $HOME/Extra2/second.jpg
+cp /usr/share/color-schemes/BreezeDark.colors $HOME/.config/kdeglobals
+printf '[General]\nAddedFolders=%s\n' "$HOME/Extra" > $HOME/.config/kokorc
+export QT_QPA_PLATFORMTHEME=kde
 export QT_FORCE_STDERR_LOGGING=1
 Xvfb :99 -screen 0 1400x900x24 >/dev/null 2>&1 & sleep 2; export DISPLAY=:99
 click() { xdotool mousemove $1 $2 click 1; sleep ${3:-3}; }
@@ -30,50 +31,34 @@ stop() {
   echo "===== LOG $1"; grep -v "binding.removal\|conflicting anchors\|object.connect" $OUT/$1.log | grep -v "^\[New Thread\|^\[Thread" | tail -40
 }
 
-# 1. face model download and grouping
-start faces
-click 100 193; click 416 147; shot f1-people-before
-click 1180 66; shot f2-dialog
-click 1082 421 2; shot f3-after-click
-sleep 150; shot f4-after-scan
-ls -la $HOME/.local/share/koko/models
+index() { echo "== indexed after $1"; sqlite3 $HOME/.local/share/koko/fstracker.sqlite3 "select url from files order by url"; echo "== config"; grep -A3 "^\[General\]" $HOME/.config/kokorc; }
+
+start a 30
+shot g1-pictures; index start
+click 100 175; shot g2-collections
+click 100 125; shot g3-folders
+stop a
+start b 15
+click 100 125
+xdotool mousemove 500 190 click 3; sleep 2; shot g4-folder-menu
+click 560 205 6; shot g5-after-menu; index remove
+xdotool key ctrl+shift+comma; sleep 6; shot g6-settings
+stop b
+
+start c 15
+click 100 175; click 416 147; click 1180 66; click 1082 421 2; sleep 150; shot g7-people
 python3 -I ci/db.py
-click 105 180 5; shot f5-person
-click 100 160 5; shot f6-person-viewer
-click 21 22 4; shot f7-back-to-person
-stop faces
+stop c
+sed -i "s|^RemovedFolders=.*|&,$P/People|" $HOME/.config/kokorc
+grep -q "^RemovedFolders=" $HOME/.config/kokorc || sed -i "s|^\[General\]|&\nRemovedFolders=$P/People|" $HOME/.config/kokorc
+start d 20
+index people-removed; click 100 175; click 416 147; shot g8-people-removed
+stop d
 
-# 2. trash, favorites with bookmarks
-start trash 15
-click 100 193; click 755 317 6; shot t1-trash
-xdotool mousemove 310 128 click 3; sleep 3; shot t2-trash-menu
-stop trash
-start fav 15
-click 100 193; click 1095 147 4; shot b1-favorites
-click 80 66 4; shot b2-bookmark-opened
-stop fav
-
-# 3. settings window
-start settings 15
-click 21 22; shot s1-menu
-xdotool key Escape; sleep 1; xdotool key ctrl+shift+comma; sleep 5; shot s2-settings
-stop settings
-
-# 4. video details, narrow viewer
-start video 15
-click 100 77; click 330 180 6; shot v1-video
-xdotool key i; sleep 5; shot v2-video-details
-click 21 22 4; shot v3-back-from-viewer
-stop video
-start narrow 15
-click 250 390 5; shot n0-viewer
-xdotool windowsize $WID 700 800; sleep 3; shot n1-viewer-700
-xdotool key i; sleep 4; shot n2-details-700
-xdotool key i; sleep 2
-xdotool windowsize $WID 480 800; sleep 3; shot n3-viewer-480
-xdotool key i; sleep 4; shot n4-details-480
-click 60 350 3; shot n5-viewer-480-drawer-closed
-xdotool key Escape; sleep 4; shot n6-back-at-480
-stop narrow
+start e 15
+click 100 125; click 1180 22 4; shot g9-add-dialog
+xdotool type "$HOME/Extra2"; xdotool key Return; sleep 3; shot g10-dialog-typed
+xdotool key Return; sleep 6; shot g11-added; index add
+stop e
 
 for f in $OUT/*.png; do echo "=====IMG $(basename $f .png)"; magick "$f" -crop 1280x800+0+0 -resize 800x -quality 55 jpg:- | base64; echo "=====END"; done
