@@ -62,12 +62,9 @@ Item {
     }
 
     function scrollToRow(row) {
-        for (let g = 0; g < grouper.groups.length; ++g) {
-            const group = grouper.groups[g];
-            if (row >= group.first && row < group.first + group.count) {
-                grid.positionViewAtIndex(g, ListView.Beginning);
-                return;
-            }
+        const index = root.bands.findIndex(band => band.tiles.some(tile => tile.row === row));
+        if (index >= 0) {
+            grid.positionViewAtIndex(index, ListView.Beginning);
         }
     }
 
@@ -137,18 +134,62 @@ Item {
     }
 
     Component.onCompleted: reload()
+    onColumnsChanged: reload()
 
-    // Replacing the groups sends a ListView back to the top, so return to the day in view
+    // How many tile rows one delegate holds. A day can have thousands of pictures, and only
+    // the bands near the view are built.
+    readonly property int bandRows: 4
+    property var bands: []
+
+    function buildBands() {
+        const result = [];
+        if (!(root.columns > 0)) {
+            return result;
+        }
+        for (const group of grouper.groups) {
+            const placement = root.pack(grouper.shapes(group.first, group.count), root.columns);
+            const parts = [];
+            for (let i = 0; i < placement.tiles.length; ++i) {
+                const tile = placement.tiles[i];
+                const part = Math.floor(tile.row / root.bandRows);
+                while (parts.length <= part) {
+                    parts.push([]);
+                }
+                parts[part].push({row: group.first + i, col: tile.col, line: tile.row - part * root.bandRows, w: tile.w, h: tile.h});
+            }
+            for (let part = 0; part < parts.length; ++part) {
+                result.push({
+                    title: group.title,
+                    place: group.place,
+                    part: part,
+                    lines: Math.min(root.bandRows, placement.rows - part * root.bandRows),
+                    last: part === parts.length - 1,
+                    tiles: parts[part]
+                });
+            }
+        }
+        return result;
+    }
+
+    // Replacing the model sends a ListView back to the top, so return to the band in view
     function reload() {
         let day = "";
+        let part = 0;
         let offset = 0;
         const first = grid.atYBeginning ? -1 : grid.indexAt(1, grid.contentY + 1);
-        if (first >= 0 && grid.itemAtIndex(first)) {
-            day = grid.model[first].title;
+        if (first >= 0 && root.bands[first] && grid.itemAtIndex(first)) {
+            day = root.bands[first].title;
+            part = root.bands[first].part;
             offset = grid.contentY - grid.itemAtIndex(first).y;
         }
-        grid.model = grouper.groups;
-        const index = day ? grouper.groups.findIndex(group => group.title === day) : -1;
+        root.bands = buildBands();
+        grid.model = root.bands.length;
+        let index = -1;
+        for (let i = 0; day && i < root.bands.length; ++i) {
+            if (root.bands[i].title === day && root.bands[i].part <= part) {
+                index = i;
+            }
+        }
         if (index >= 0) {
             grid.forceLayout();
             grid.positionViewAtIndex(index, ListView.Beginning);
@@ -165,25 +206,24 @@ Item {
         reuseItems: true
         boundsBehavior: Flickable.StopAtBounds
         // Set by reload(), which keeps the scroll position
-        model: []
+        model: 0
 
         Controls.ScrollBar.vertical: Controls.ScrollBar {}
 
         delegate: Item {
             id: groupItem
 
-            required property var modelData
             required property int index
 
-            readonly property var placement: root.pack(grouper.shapes(modelData.first, modelData.count), root.columns)
-            readonly property real headerHeight: root.showDateHeaders ? Kirigami.Units.gridUnit * 2 + Kirigami.Units.smallSpacing : 0
+            readonly property var band: root.bands[index] ?? {title: "", place: "", part: 0, lines: 0, last: false, tiles: []}
+            readonly property real headerHeight: root.showDateHeaders && band.part === 0 ? Kirigami.Units.gridUnit * 2 + Kirigami.Units.smallSpacing : 0
 
             width: grid.width
-            height: headerHeight + placement.rows * root.cellSize + Kirigami.Units.largeSpacing
+            height: headerHeight + band.lines * root.cellSize + (band.last ? Kirigami.Units.largeSpacing : 0)
 
             RowLayout {
                 id: header
-                visible: root.showDateHeaders
+                visible: groupItem.headerHeight > 0
                 x: root.margin + Kirigami.Units.smallSpacing
                 y: Kirigami.Units.smallSpacing
                 height: Kirigami.Units.gridUnit * 2
@@ -192,37 +232,37 @@ Item {
 
                 Kirigami.Heading {
                     level: 3
-                    text: groupItem.modelData.title
+                    text: groupItem.band.title
                     type: Kirigami.Heading.Type.Primary
                 }
                 Controls.Label {
                     Layout.fillWidth: true
                     visible: text.length > 0
-                    text: groupItem.modelData.place
+                    text: groupItem.band.place
                     color: Kirigami.Theme.disabledTextColor
                     elide: Text.ElideRight
                 }
                 Item {
                     Layout.fillWidth: true
-                    visible: groupItem.modelData.place.length === 0
+                    visible: groupItem.band.place.length === 0
                 }
             }
 
             Repeater {
-                model: groupItem.modelData.count
+                model: groupItem.band.tiles.length
 
                 delegate: Item {
                     id: tile
 
                     required property int index
 
-                    readonly property int row: groupItem.modelData.first + index
+                    readonly property var place: groupItem.band.tiles[index]
+                    readonly property int row: place ? place.row : -1
                     readonly property var info: grouper.itemData(row)
-                    readonly property var place: groupItem.placement.tiles[index]
                     readonly property bool selected: root.selectedUrls.indexOf(String(info.url)) >= 0
 
                     x: root.margin + (place ? place.col : 0) * root.cellSize
-                    y: groupItem.headerHeight + (place ? place.row : 0) * root.cellSize
+                    y: groupItem.headerHeight + (place ? place.line : 0) * root.cellSize
                     width: (place ? place.w : 1) * root.cellSize - root.spacing
                     height: (place ? place.h : 1) * root.cellSize - root.spacing
                     visible: !!place
