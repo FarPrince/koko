@@ -29,6 +29,9 @@ class GalleryAllImagesModel : public AbstractGalleryModel
     Q_OBJECT
     QML_ELEMENT
 
+    // Leaves out everything but videos
+    Q_PROPERTY(bool videosOnly READ videosOnly WRITE setVideosOnly NOTIFY videosOnlyChanged)
+
 public:
     enum PictureRoles {
         PlaceRole = AccessedRole + 1, // "place": "City, Country" or empty
@@ -40,11 +43,20 @@ public:
 
     explicit GalleryAllImagesModel(QObject *parent = nullptr);
 
+    bool videosOnly() const
+    {
+        return m_videosOnly;
+    }
+    void setVideosOnly(bool videosOnly);
+
     QString title() const override;
 
     QHash<int, QByteArray> roleNames() const override;
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
     int rowCount(const QModelIndex &parent = {}) const override;
+
+Q_SIGNALS:
+    void videosOnlyChanged();
 
 private:
     struct Entry {
@@ -57,4 +69,5 @@ private:
     void populate();
 
     QList<Entry> m_entries;
+    bool m_videosOnly = false;
 };

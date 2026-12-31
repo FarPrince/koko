@@ -53,12 +53,6 @@ Kirigami.Page {
         page.mainWindow.pageStack.layers.push(created);
     }
 
-    function openVideos(): void {
-        if (page.navigationActions) {
-            page.navigationActions.navigate(Koko.NavigationActions.FolderModel, Qt.url("file://" + Koko.DirModelUtils.videos));
-        }
-    }
-
     function openTrash(): void {
         if (page.navigationActions) {
             page.navigationActions.navigate(Koko.NavigationActions.FolderModel, Qt.url("trash:/"));
@@ -190,10 +184,10 @@ Kirigami.Page {
         CollectionCard {
             iconName: "folder-videos-symbolic"
             heading: i18nc("@title", "Videos")
-            subtitle: i18nc("@info", "Your videos folder")
+            subtitle: i18nc("@info", "All your videos")
             visible: Koko.Config.mediaTypes === Koko.Config.ImagesAndVideos
             accent: Kirigami.Theme.linkColor
-            onClicked: page.openVideos()
+            onClicked: page.openPage("VideosPage", i18nc("@title", "Videos"))
         }
 
         CollectionCard {
