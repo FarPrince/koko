@@ -7,6 +7,7 @@
 #include <QDateTime>
 #include <QGeoAddress>
 #include <QGeoLocation>
+#include <QHash>
 #include <QObject>
 #include <qqmlregistration.h>
 
@@ -88,6 +89,12 @@ public:
     /**
      * Fetch all the images ordered by descending date time.
      */
+    // Dates stored by earlier versions were the day a file was copied, so read everything again
+    bool datesOutdated() const;
+    void setDatesCurrent();
+    // When the picture was taken, if it has been read
+    QDateTime captureDate(const QString &path);
+
     QStringList allImages(int size = -1, int offset = 0);
 
     static void reset();
@@ -97,6 +104,9 @@ signals:
     void storageModified();
 
 private:
+    QHash<QString, QDateTime> m_dates; // cache for captureDate()
+    bool m_datesLoaded = false;
+
     void removeImageInternal(const QString &filePath);
 
     void teardown();

@@ -108,6 +108,9 @@ public:
     //! Bounding box of all geotagged photos: minLatitude, maxLatitude, minLongitude, maxLongitude, valid
     Q_INVOKABLE QVariantMap bounds() const;
 
+    //! Lists places nearest to this spot first
+    Q_INVOKABLE void sortFrom(double latitude, double longitude);
+
     QHash<int, QByteArray> roleNames() const override;
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
     int rowCount(const QModelIndex &parent = {}) const override;
@@ -127,7 +130,11 @@ private:
     };
 
     void rebuild();
+    void sortEntries(QList<Entry> &entries) const;
 
+    bool m_hasOrigin = false;
+    double m_originLatitude = 0;
+    double m_originLongitude = 0;
     Grouping m_grouping = Clusters;
     double m_zoom = 2;
     QList<Entry> m_entries;

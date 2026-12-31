@@ -284,6 +284,8 @@ void Exiv2Extractor::extract(const QString &filePath)
     m_favorite = false;
     m_dateTime = QDateTime();
     m_utcOffset.reset();
+    m_zoneName.clear();
+    m_hasTime = true;
     m_rating = 0;
     m_comment = {};
     m_tags = {};
@@ -355,6 +357,15 @@ void Exiv2Extractor::extract(const QString &filePath)
             m_dateTime = toDateTime(it->value());
             m_utcOffset = offsetOf("Exif.Photo.OffsetTime");
         }
+    }
+
+    if (m_dateTime.isNull()) {
+        const QFileInfo info(m_filePath);
+        const auto taken = PhotoTime::fromFile(info.fileName(), info.lastModified());
+        m_dateTime = taken.clock;
+        m_utcOffset = taken.utcOffset;
+        m_zoneName = taken.zoneName;
+        m_hasTime = taken.hasTime;
     }
 
     QImageReader reader(m_filePath);
@@ -603,15 +614,10 @@ ExivFilterModel::ExivFilterModel()
 
 QString Exiv2Extractor::dateTimeText() const
 {
-    if (!m_dateTime.isNull()) {
-        return PhotoTime::format(m_dateTime, m_utcOffset);
-    }
-    // No date in the picture: the file's time, shown in this computer's time zone
-    const QDateTime modified = m_item.time(KFileItem::ModificationTime).toLocalTime();
-    if (modified.isNull()) {
+    if (m_dateTime.isNull()) {
         return {};
     }
-    return PhotoTime::format(modified, modified.offsetFromUtc(), modified.timeZoneAbbreviation());
+    return PhotoTime::format(m_dateTime, m_utcOffset, m_zoneName, m_hasTime);
 }
 
 void Exiv2Extractor::initPhotoSummary(const Exiv2::ExifData &data)

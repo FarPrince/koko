@@ -53,9 +53,6 @@ void ImageProcessorRunnable::run()
     ii.tags = extractor.tags();
 
     ii.dateTime = extractor.dateTime();
-    if (ii.dateTime.isNull()) {
-        ii.dateTime = QFileInfo(m_path).birthTime();
-    }
 
     QMetaObject::invokeMethod(ImageStorage::instance(), "addImage", Qt::AutoConnection, Q_ARG(const ImageInfo &, ii));
 

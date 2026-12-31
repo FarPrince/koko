@@ -394,15 +394,50 @@ void GalleryPlacesModel::rebuild()
         entries << entry;
     }
 
-    std::sort(entries.begin(), entries.end(), [this](const Entry &a, const Entry &b) {
-        if (m_grouping == Places) {
-            return a.name.localeAwareCompare(b.name) < 0;
-        }
-        return a.paths.size() > b.paths.size();
-    });
+    sortEntries(entries);
 
     beginResetModel();
     m_entries = entries;
     endResetModel();
     Q_EMIT photoCountChanged();
+}
+
+void GalleryPlacesModel::sortEntries(QList<Entry> &entries) const
+{
+    // Haversine of the angle between a place and the origin, which grows with the distance
+    const auto distance = [this](const Entry &entry) {
+        const auto radians = [](double degrees) {
+            return degrees * M_PI / 180.0;
+        };
+        const double latitude = std::sin(radians(entry.latitude - m_originLatitude) / 2);
+        const double longitude = std::sin(radians(entry.longitude - m_originLongitude) / 2);
+        return latitude * latitude + std::cos(radians(entry.latitude)) * std::cos(radians(m_originLatitude)) * longitude * longitude;
+    };
+    std::sort(entries.begin(), entries.end(), [this, &distance](const Entry &a, const Entry &b) {
+        if (m_grouping == Clusters) {
+            return a.paths.size() > b.paths.size();
+        }
+        if (m_hasOrigin) {
+            return distance(a) < distance(b);
+        }
+        return a.name.localeAwareCompare(b.name) < 0;
+    });
+}
+
+void GalleryPlacesModel::sortFrom(double latitude, double longitude)
+{
+    m_hasOrigin = true;
+    m_originLatitude = latitude;
+    m_originLongitude = longitude;
+
+    QList<Entry> entries = m_entries;
+    sortEntries(entries);
+    const bool same = std::equal(entries.cbegin(), entries.cend(), m_entries.cbegin(), [](const Entry &a, const Entry &b) {
+        return a.name == b.name;
+    });
+    if (!same) {
+        beginResetModel();
+        m_entries = entries;
+        endResetModel();
+    }
 }
