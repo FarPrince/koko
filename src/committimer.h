@@ -24,12 +24,8 @@ public slots:
 signals:
     void timeout();
 
-private slots:
-    void slotTimeout();
-
 private:
-    QTimer m_smallTimer;
-    QTimer m_largeTimer;
+    QTimer m_timer;
 };
 }
 

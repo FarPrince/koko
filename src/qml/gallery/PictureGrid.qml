@@ -133,6 +133,28 @@ Item {
     Koko.PictureGrouper {
         id: grouper
         model: root.model
+        onGroupsChanged: root.reload()
+    }
+
+    Component.onCompleted: reload()
+
+    // Replacing the groups sends a ListView back to the top, so return to the day in view
+    function reload() {
+        let day = "";
+        let offset = 0;
+        const first = grid.atYBeginning ? -1 : grid.indexAt(1, grid.contentY + 1);
+        if (first >= 0 && grid.itemAtIndex(first)) {
+            day = grid.model[first].title;
+            offset = grid.contentY - grid.itemAtIndex(first).y;
+        }
+        grid.model = grouper.groups;
+        const index = day ? grouper.groups.findIndex(group => group.title === day) : -1;
+        if (index >= 0) {
+            grid.forceLayout();
+            grid.positionViewAtIndex(index, ListView.Beginning);
+            grid.contentY += offset;
+            grid.returnToBounds();
+        }
     }
 
     ListView {
@@ -142,7 +164,8 @@ Item {
         cacheBuffer: Math.max(0, height)
         reuseItems: true
         boundsBehavior: Flickable.StopAtBounds
-        model: grouper.groups
+        // Set by reload(), which keeps the scroll position
+        model: []
 
         Controls.ScrollBar.vertical: Controls.ScrollBar {}
 

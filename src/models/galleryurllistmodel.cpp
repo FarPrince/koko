@@ -41,6 +41,11 @@ QList<QUrl> GalleryUrlListModel::urls() const
 
 void GalleryUrlListModel::setUrls(const QList<QUrl> &urls)
 {
+    if (urls == m_source) {
+        return;
+    }
+    m_source = urls;
+
     KFileItemList items;
     items.reserve(urls.size());
     for (const QUrl &url : urls) {
