@@ -20,7 +20,7 @@ Xvfb :99 -screen 0 1400x900x24 >/dev/null 2>&1 & sleep 2; export DISPLAY=:99
 click() { xdotool mousemove $1 $2 click 1; sleep ${3:-3}; }
 shot() { import -window root $OUT/$1.png; kill -0 $APP 2>/dev/null && echo "alive after $1" || echo "APP DIED before $1"; }
 start() {
-  dbus-run-session -- env QT_QPA_PLATFORM=xcb gdb -batch -ex "handle SIGPIPE nostop noprint" -ex run -ex "thread apply all bt 14" --args "$(command -v koko)" > $OUT/$1.log 2>&1 &
+  dbus-run-session -- env QT_QPA_PLATFORM=xcb gdb -batch -ex "handle SIGPIPE nostop noprint" -ex run -ex "thread apply all bt 14" --args "$(command -v koko)" $START_ARG > $OUT/$1.log 2>&1 &
   RUN=$!
   sleep ${2:-25}
   GDB=$(pgrep -P $RUN -x gdb); APP=$(pgrep -P $GDB -x koko)
@@ -34,11 +34,27 @@ stop() {
 index() { echo "== indexed after $1"; sqlite3 $HOME/.local/share/koko/fstracker.sqlite3 "select url from files order by url"; echo "== config"; grep -A3 "^\[General\]" $HOME/.config/kokorc; }
 
 openbox >/dev/null 2>&1 & sleep 2
-start n 15
-click 88 779 5; shot n1-collapsed
-click 27 175 4; shot n2-collapsed-collections
-click 27 779 4; shot n3-expanded-again
-click 88 779 3; xdotool windowsize $WID 700 800; sleep 4; shot n4-medium
-stop n
+exiftool -q -overwrite_original -OffsetTimeOriginal="+01:00" $P/Trips/Munich/a.jpg
+magick -size 1200x800 gradient:"#2288cc-#eedd88" $P/Trips/Munich/b.jpg
+exiftool -q -overwrite_original -DateTimeOriginal="2026:12:27 09:05:00" -GPSLatitude=53.551 -GPSLatitudeRef=N -GPSLongitude=9.993 -GPSLongitudeRef=E $P/Trips/Munich/b.jpg
+mkdir -p $P/Many; magick -size 640x480 gradient:"#444444-#999999" /tmp/tiny.jpg
+for i in $(seq 1 12000); do cp /tmp/tiny.jpg $P/Many/$i.jpg; done
+
+export START_ARG=
+start p 5; shot p1-progress; sleep 4; shot p2-progress
+sleep 120; shot p3-idle
+stop p
+rm -rf $P/Many
+
+export START_ARG=$P/Trips/Munich/a.jpg
+start v 25; shot v1-viewer
+xdotool key i; sleep 6; shot v2-details
+eval $(xdotool getwindowgeometry --shell $WID); echo "window at $X,$Y $WIDTH x $HEIGHT"
+TOP=$((Y + 800 - 152))
+xdotool mousemove 400 $TOP; sleep 1; xdotool mousedown 1; for d in 20 40 60 80; do xdotool mousemove 400 $((TOP + d)); sleep 0.3; done; xdotool mouseup 1; sleep 3
+shot v3-small-strip; grep -i filmstrip $HOME/.config/kokorc
+click 1100 $((Y + 340)) 12; shot v4-map
+click 21 $((Y + 22)) 5; shot v5-back
+stop v
 
 for f in $OUT/*.png; do echo "=====IMG $(basename $f .png)"; magick "$f" -crop 1280x800+0+0 -resize 800x -quality 55 jpg:- | base64; echo "=====END"; done
