@@ -92,9 +92,9 @@ public:
     /**
      * Fetch all the images ordered by descending date time.
      */
-    // Dates stored by earlier versions were the day a file was copied, so read everything again
-    bool datesOutdated() const;
-    void setDatesCurrent();
+    // Pictures read by a version that records their size. Anything else is read again, which
+    // also corrects the dates older versions stored, and carries on where it stopped
+    QStringList readImages();
     // When the picture was taken, if it has been read
     QDateTime captureDate(const QString &path);
     // Width divided by height, or 0 when unknown
