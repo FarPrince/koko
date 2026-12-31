@@ -97,6 +97,7 @@ install -Dm644 icons/koko-gallery.svg %{buildroot}%{_datadir}/icons/hicolor/scal
 - The scroll bar no longer covers pictures and shows the date while scrolling
 - Whole pictures in rows, without cropping
 - The size slider for Pictures is in the header
+- Thumbnails kept in memory are limited to 256 MB
 
 * Thu Dec 31 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-6
 - Pictures and the viewer follow the same order

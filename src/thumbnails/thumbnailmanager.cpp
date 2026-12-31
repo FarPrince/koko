@@ -8,9 +8,10 @@
 
 #include "thumbnailmanager.h"
 
-// How many images we keep in our local cache (KIO's cache is utilized,
-// but this lets us avoid going to disk)
-static constexpr int s_cacheSize = 2000;
+// How much memory the images in our local cache may take (KIO's cache is utilized,
+// but this lets us avoid going to disk). Counted in KiB: a limit on the number of
+// images lets large tiles add up to many gigabytes.
+static constexpr int s_cacheKiB = 256 * 1024;
 
 // How many preview jobs we allow to exist at the same time, so that KIO
 // is kept well-fed with thumbnailing work. Best kept low to avoid working
@@ -33,7 +34,7 @@ ThumbnailManager *ThumbnailManager::create(QQmlEngine *, QJSEngine *)
 
 ThumbnailManager::ThumbnailManager(QObject *parent)
     : QObject(parent)
-    , m_thumbnailCache(s_cacheSize)
+    , m_thumbnailCache(s_cacheKiB)
 {
 }
 
@@ -204,7 +205,7 @@ void ThumbnailManager::finishJob(KIO::PreviewJob *job, std::optional<QImage> ima
         image = QIcon::fromTheme(jobEntry.cacheKey.fileItem.iconName()).pixmap(jobEntry.cacheKey.thumbnailSize).toImage();
     }
 
-    m_thumbnailCache.insert(jobEntry.cacheKey, new QImage(*image));
+    m_thumbnailCache.insert(jobEntry.cacheKey, new QImage(*image), qMax<qsizetype>(1, image->sizeInBytes() / 1024));
 
     for (const auto &item : jobEntry.items) {
         if (item) {
