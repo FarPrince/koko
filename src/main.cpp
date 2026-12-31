@@ -149,6 +149,11 @@ int main(int argc, char **argv)
     tracker.moveToThread(&trackerThread);
 
     ImageStorage::instance();
+    Koko::Processor processor;
+    QObject::connect(&tracker, &FileSystemTracker::imageAdded, &processor, &Koko::Processor::addFile);
+    QObject::connect(&tracker, &FileSystemTracker::imageRemoved, &processor, &Koko::Processor::removeFile);
+    QObject::connect(&tracker, &FileSystemTracker::initialScanComplete, &processor, &Koko::Processor::initialScanCompleted);
+
     // Look for faces only once indexing is quiet, so the two do not compete
     const auto scanFaces = [&processor] {
         if (processor.idle()) {
@@ -157,11 +162,6 @@ int main(int argc, char **argv)
     };
     QObject::connect(ImageStorage::instance(), &ImageStorage::storageModified, &processor, scanFaces);
     QObject::connect(&tracker, &FileSystemTracker::initialScanComplete, &processor, scanFaces);
-    Koko::Processor processor;
-    QObject::connect(&tracker, &FileSystemTracker::imageAdded, &processor, &Koko::Processor::addFile);
-    QObject::connect(&tracker, &FileSystemTracker::imageRemoved, &processor, &Koko::Processor::removeFile);
-    QObject::connect(&tracker, &FileSystemTracker::initialScanComplete, &processor, &Koko::Processor::initialScanCompleted);
-
 
     const auto sessionBusInterface = QDBusConnection::sessionBus().interface();
 #ifdef KOKO_DBUS_DOMAIN
