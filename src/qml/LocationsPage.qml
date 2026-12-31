@@ -25,6 +25,11 @@ Kirigami.Page {
     property var navigationActions: null
     property var mainWindow: null
 
+    // Set to open the map on one spot instead of fitting every picture in view
+    property real startLatitude: NaN
+    property real startLongitude: NaN
+    readonly property bool hasStart: !isNaN(startLatitude) && !isNaN(startLongitude)
+
     // Material 3 window size classes: expanded layouts start at 840dp
     readonly property bool expanded: width >= Kirigami.Units.gridUnit * 47
 
@@ -58,6 +63,12 @@ Kirigami.Page {
         page.selectedName = "";
     }
 
+    function fitOnLoad(): void {
+        if (!page.hasStart) {
+            page.fitAll();
+        }
+    }
+
     function fitAll(): void {
         const b = pins.bounds();
         if (!b.valid || map.width <= 0) {
@@ -76,7 +87,7 @@ Kirigami.Page {
         id: pins
         grouping: Koko.GalleryPlacesModel.Clusters
         clusterZoom: map.zoomLevel
-        onPhotoCountChanged: Qt.callLater(page.fitAll)
+        onPhotoCountChanged: Qt.callLater(page.fitOnLoad)
     }
 
     // One row per named place
@@ -125,7 +136,14 @@ Kirigami.Page {
                 zoomLevel: 2
                 minimumZoomLevel: 1
                 maximumZoomLevel: 19
-                Component.onCompleted: Qt.callLater(page.fitAll)
+                Component.onCompleted: {
+                    if (page.hasStart) {
+                        center = QtPositioning.coordinate(page.startLatitude, page.startLongitude);
+                        zoomLevel = 14;
+                    } else {
+                        Qt.callLater(page.fitOnLoad);
+                    }
+                }
 
                 DragHandler {
                     target: null

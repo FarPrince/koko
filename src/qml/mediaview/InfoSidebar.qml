@@ -15,6 +15,8 @@ QQC2.Page {
     required property Koko.Exiv2Extractor extractor
     required property Koko.NavigationActions navigationActions
 
+    signal mapRequested(real latitude, real longitude)
+
     leftPadding: root.mirrored && vScrollBar.visible ? vScrollBar.width : 0
     rightPadding: !root.mirrored && vScrollBar.visible ? vScrollBar.width : 0
     topPadding: 0
@@ -29,6 +31,7 @@ QQC2.Page {
 
         extractor: root.extractor
         navigationActions: root.navigationActions
+        onMapRequested: (latitude, longitude) => root.mapRequested(latitude, longitude)
 
         QQC2.ScrollBar.vertical: QQC2.ScrollBar {
             id: vScrollBar

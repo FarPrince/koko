@@ -12,6 +12,8 @@
 
 #include <QAbstractListModel>
 #include <QDateTime>
+
+#include <optional>
 #include <QObject>
 #include <QSortFilterProxyModel>
 #include <QString>
@@ -170,6 +172,8 @@ private:
     double m_latitude;
     double m_longitude;
     QDateTime m_dateTime;
+    // Time zone the camera recorded, in seconds ahead of UTC
+    std::optional<int> m_utcOffset;
     int m_height;
     int m_width;
     bool m_favorite;

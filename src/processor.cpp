@@ -30,6 +30,10 @@ Processor::Processor(QObject *parent)
 
     connect(this, &Processor::numFilesChanged, &m_commitTimer, &CommitTimer::start);
 
+    m_progressTimer.setSingleShot(true);
+    m_progressTimer.setInterval(200);
+    connect(&m_progressTimer, &QTimer::timeout, this, &Processor::progressChanged);
+
     // Leave cores free for the interface
     m_pool.setMaxThreadCount(qBound(1, QThread::idealThreadCount() - 2, 4));
     m_pool.setThreadPriority(QThread::LowPriority);
@@ -37,11 +41,15 @@ Processor::Processor(QObject *parent)
 
 void Processor::addFile(const QString &filePath)
 {
+    if (idle()) {
+        m_done = 0;
+    }
     m_files << filePath;
     m_numFiles++;
 
     QTimer::singleShot(0, this, &Processor::process);
     emit numFilesChanged();
+    reportProgress();
 }
 
 void Processor::removeFile(const QString &filePath)
@@ -51,6 +59,7 @@ void Processor::removeFile(const QString &filePath)
     m_numFiles--;
 
     emit numFilesChanged();
+    reportProgress();
 }
 
 float Processor::initialProgress() const
@@ -90,14 +99,31 @@ void Processor::stop()
 void Processor::slotFinished()
 {
     --m_running;
+    ++m_done;
+    reportProgress();
     QTimer::singleShot(0, this, &Processor::process);
 
     emit initialProgressChanged();
     m_commitTimer.start();
 }
 
+void Processor::reportProgress()
+{
+    if (!m_progressTimer.isActive()) {
+        m_progressTimer.start();
+    }
+}
+
+void Processor::scanStarted()
+{
+    ++m_scans;
+    reportProgress();
+}
+
 void Processor::initialScanCompleted()
 {
+    m_scans = qMax(0, m_scans - 1);
+    reportProgress();
     m_initialScanDone = true;
     if (m_files.isEmpty()) {
         emit finishedChanged();

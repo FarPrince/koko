@@ -20,3 +20,8 @@ ecm_add_test(librarypathstest.cpp
     TEST_NAME "librarypathstest"
     LINK_LIBRARIES Qt::Test
 )
+
+ecm_add_test(phototimetest.cpp
+    TEST_NAME "phototimetest"
+    LINK_LIBRARIES Qt::Test
+)

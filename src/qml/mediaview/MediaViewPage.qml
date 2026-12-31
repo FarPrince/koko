@@ -496,6 +496,16 @@ Kirigami.Page {
         }
     }
 
+    // Gallery's own map, centred on one spot, with all the other pictures on it
+    function showOnMap(latitude: real, longitude: real): void {
+        root.mainWindow.pageStack.layers.push(Qt.resolvedUrl("LocationsPage.qml"), {
+            navigationActions: root.navigationActions,
+            mainWindow: root.mainWindow,
+            startLatitude: latitude,
+            startLongitude: longitude
+        });
+    }
+
     function close(): void {
         if (root.mainWindow.footer) {
             root.mainWindow.footer.visible = true;
@@ -1212,6 +1222,52 @@ Kirigami.Page {
         }
     }
 
+    // Drag the edge between the picture and the thumbnails to resize them
+    MouseArea {
+        id: thumbnailResizer
+
+        property real startY
+        property int startSize
+
+        anchors {
+            left: thumbnailToolBar.left
+            right: thumbnailToolBar.right
+            verticalCenter: thumbnailToolBar.top
+        }
+        height: Kirigami.Units.largeSpacing * 2
+        z: thumbnailToolBar.z + 1
+        visible: thumbnailToolBar.shouldShow
+        cursorShape: Qt.SizeVerCursor
+        hoverEnabled: true
+        preventStealing: true
+
+        onPressed: mouse => {
+            startY = mapToItem(root, mouse.x, mouse.y).y;
+            startSize = thumbnailView.delegateSize;
+        }
+        onPositionChanged: mouse => {
+            if (pressed) {
+                const size = startSize + startY - mapToItem(root, mouse.x, mouse.y).y;
+                Koko.Config.filmstripSize = Math.round(Math.max(thumbnailView.minimumSize, Math.min(thumbnailView.maximumSize, size)));
+            }
+        }
+        onReleased: Koko.Config.save()
+        // Back to the standard size
+        onDoubleClicked: {
+            Koko.Config.filmstripSize = 0;
+            Koko.Config.save();
+        }
+
+        // Grip
+        Rectangle {
+            anchors.centerIn: parent
+            width: Kirigami.Units.gridUnit * 3
+            height: Math.round(Kirigami.Units.smallSpacing)
+            radius: height / 2
+            color: thumbnailResizer.containsMouse || thumbnailResizer.pressed ? Kirigami.Theme.highlightColor : Kirigami.Theme.disabledTextColor
+        }
+    }
+
     // Mobile actions toolbar
     QQC2.ToolBar {
         id: mobileActionsToolBar
@@ -1294,6 +1350,7 @@ Kirigami.Page {
                 extractor: exiv2Extractor
                 navigationActions: root.navigationActions
                 anchors.fill: parent
+                onMapRequested: (latitude, longitude) => root.showOnMap(latitude, longitude)
             }
         }
     }
@@ -1308,6 +1365,10 @@ Kirigami.Page {
         sourceComponent: InfoDrawer {
             extractor: exiv2Extractor
             navigationActions: root.navigationActions
+            onMapRequested: (latitude, longitude) => {
+                infoAction.checked = false;
+                root.showOnMap(latitude, longitude);
+            }
         }
 
         Connections {

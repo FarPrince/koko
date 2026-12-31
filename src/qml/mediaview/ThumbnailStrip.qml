@@ -19,7 +19,20 @@ ListView {
 
     required property int containerPadding
 
-    readonly property int delegateSize: Koko.Config.iconSize + Kirigami.Units.largeSpacing
+    readonly property int minimumSize: Kirigami.Units.gridUnit * 2
+    readonly property int maximumSize: Kirigami.Units.gridUnit * 14
+    // Follows the size the user dragged the strip to
+    readonly property int delegateSize: Koko.Config.filmstripSize > 0
+        ? Math.max(minimumSize, Math.min(maximumSize, Koko.Config.filmstripSize))
+        : Koko.Config.iconSize + Kirigami.Units.largeSpacing
+
+    onDelegateSizeChanged: Qt.callLater(recenter)
+
+    function recenter(): void {
+        wheelAnimation.stop();
+        forceLayout();
+        positionViewAtIndex(currentIndex, ListView.Center);
+    }
 
     readonly property int remainingWidth: Math.max(0, thumbnailView.width
                                                       - (thumbnailView.count * thumbnailView.delegateSize)

@@ -16,6 +16,8 @@ Kirigami.OverlayDrawer {
     required property Koko.Exiv2Extractor extractor
     required property Koko.NavigationActions navigationActions
 
+    signal mapRequested(real latitude, real longitude)
+
     drawerOpen: false
     edge: Application.layoutDirection == Qt.RightToLeft ? Qt.LeftEdge : Qt.RightEdge
     handleVisible: false
@@ -52,6 +54,7 @@ Kirigami.OverlayDrawer {
 
         extractor: root.extractor
         navigationActions: root.navigationActions
+        onMapRequested: (latitude, longitude) => root.mapRequested(latitude, longitude)
 
         topMargin: 0
         QQC2.ScrollBar.vertical: QQC2.ScrollBar {

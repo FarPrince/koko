@@ -15,6 +15,8 @@ ColumnLayout {
 
     required property Koko.Exiv2Extractor extractor
 
+    signal mapRequested(real latitude, real longitude)
+
     readonly property bool isVideo: extractor.mimeType.startsWith("video/")
 
     spacing: Kirigami.Units.largeSpacing
@@ -107,6 +109,7 @@ ColumnLayout {
             item.latitude = Qt.binding(() => root.extractor.latitude);
             item.longitude = Qt.binding(() => root.extractor.longitude);
             item.placeName = Qt.binding(() => root.extractor.placeName);
+            item.mapRequested.connect(() => root.mapRequested(root.extractor.latitude, root.extractor.longitude));
         }
     }
 
