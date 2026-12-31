@@ -1,0 +1,20 @@
+name: asset
+on:
+  push:
+    branches: [feature/smoke-temp]
+    paths: [ci/worldmap.py]
+permissions:
+  contents: read
+jobs:
+  worldmap:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install -q pillow
+          curl -fsSL -o /tmp/ne.zip https://naciscdn.org/naturalearth/50m/raster/NE2_50M_SR_W.zip
+          mkdir /tmp/ne && cd /tmp/ne && unzip -q /tmp/ne.zip && ls -la . && cd -
+          python3 ci/worldmap.py "$(find /tmp/ne -name '*.tif' | head -1)" /tmp/worldmap.jpg
+          ls -l /tmp/worldmap.jpg
+          echo "=====IMG worldmap"; base64 /tmp/worldmap.jpg; echo "=====END"
