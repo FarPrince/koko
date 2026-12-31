@@ -29,7 +29,7 @@ start() {
 stop() {
   kill -TERM $APP; sleep 3; kill -KILL $APP 2>/dev/null; sleep 1
   echo "===== QML $1"; grep -iE "qrc:|TypeError|ReferenceError|Unable to assign" $OUT/$1.log | sort | uniq -c | head -20
-  echo "===== LOG $1"; grep -v "binding.removal\|conflicting anchors\|object.connect" $OUT/$1.log | grep -v "^\[New Thread\|^\[Thread" | tail -5
+  grep "ZOOM" $OUT/$1.log | tail -12; echo "===== LOG $1"; grep -v "binding.removal\|conflicting anchors\|object.connect" $OUT/$1.log | grep -v "^\[New Thread\|^\[Thread" | tail -5
 }
 
 index() { echo "== indexed after $1"; sqlite3 $HOME/.local/share/koko/fstracker.sqlite3 "select url from files order by url"; echo "== config"; grep -A3 "^\[General\]" $HOME/.config/kokorc; }
@@ -47,15 +47,20 @@ db() { sqlite3 $HOME/.local/share/koko/imageData.sqlite3 "$1"; }
 export START_ARG=
 start p 25; shot p1-pictures
 echo "sizes $(db 'select count(*) from sizes') positions $(db 'select count(*) from positions') files $(db 'select count(*) from files') version $(db 'PRAGMA user_version')"
-# Hold the scroll handle half way down
-xdotool mousemove 1273 90 mousedown 1; for d in 100 200 300 400; do xdotool mousemove 1273 $d; sleep 0.3; done; sleep 1; shot p2-scrolling; xdotool mouseup 1; sleep 2
+# Hold the scroll handle half way down, on the handle and beside it
+n=2; for x in 1262 1273; do
+  echo "before $x: $(xdotool getwindowgeometry $WID | tr '\n' ' ')"
+  xdotool mousemove $x 90 mousedown 1; for d in 100 200 300 400; do xdotool mousemove $x $d; sleep 0.3; done; sleep 1; shot p$n-scrolling; xdotool mouseup 1; sleep 2
+  echo "after $x: $(xdotool getwindowgeometry $WID | tr '\n' ' ')"
+  xdotool windowmove $WID 0 0; xdotool mousemove 700 400; for w in $(seq 40); do xdotool click 4; done; sleep 2; n=4
+done
 click 100 175 4; click 670 155 8; shot p3-map
 stop p
 
 # No tiles can be fetched: only the built in map is there
 echo "127.0.0.1 tile.openstreetmap.org" >> /etc/hosts; rm -rf $HOME/.cache/QtLocation
 start o 15; click 100 175 4; click 670 155 6; shot o1-map-offline
-for i in 1 2 3; do click 822 111 1; done; sleep 4; shot o2-map-offline-out
+for i in 1 2 3; do click 822 111 2; done; sleep 4; shot o2-map-offline-out
 stop o
 
 for f in $OUT/*.png; do echo "=====IMG $(basename $f .png)"; magick "$f" -crop 1280x800+0+0 -resize 800x -quality 55 jpg:- | base64; echo "=====END"; done

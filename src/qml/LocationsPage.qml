@@ -171,7 +171,7 @@ Kirigami.Page {
                 zoomLevel: 2
                 // The list follows the map, once it has stopped moving
                 onCenterChanged: placeSorter.restart()
-                onZoomLevelChanged: placeSorter.restart()
+                onZoomLevelChanged: { console.log("ZOOM", zoomLevel); placeSorter.restart(); }
 
                 Timer {
                     id: placeSorter
@@ -293,7 +293,7 @@ Kirigami.Page {
                 }
                 Controls.RoundButton {
                     icon.name: "zoom-out-symbolic"
-                    onClicked: map.zoomLevel -= 1
+                    onClicked: { console.log("ZOOM button", map.zoomLevel); map.zoomLevel -= 1; }
                     Controls.ToolTip.text: i18nc("@info:tooltip", "Zoom out")
                     Controls.ToolTip.visible: hovered
                 }
