@@ -28,9 +28,8 @@ Kirigami.Page {
             icon.name: "edit-rename-symbolic"
             text: i18nc("@action:button", "Rename")
             onTriggered: {
-                nameField.text = imagesModel.personName;
                 renameDialog.open();
-                nameField.forceActiveFocus();
+                nameField.prepare(imagesModel.personName);
             }
         }
     ]
@@ -88,10 +87,8 @@ Kirigami.Page {
         padding: Kirigami.Units.largeSpacing
         onAccepted: peopleModel.rename(root.personId, nameField.text)
 
-        Controls.TextField {
+        NameField {
             id: nameField
-            implicitWidth: Kirigami.Units.gridUnit * 18
-            placeholderText: i18nc("@info:placeholder", "Name")
             onAccepted: renameDialog.accept()
         }
     }

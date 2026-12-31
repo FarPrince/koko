@@ -28,6 +28,8 @@ qt_add_library(koko_static STATIC
     displaycolorspace.cpp
     navigationactions.cpp
     navigationactions.h
+    contactnames.h
+    contactnames.cpp
     devicepixelratiohelper.cpp
     checkerboardimageprovider.cpp
     printerhelper.cpp
@@ -50,6 +52,12 @@ qt_add_library(koko_static STATIC
 
 # The generated QML type registrations include these headers by file name
 target_include_directories(koko_static PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/faces)
+
+# Optional: names from the address books as suggestions for people
+if(KPim6Akonadi_FOUND AND KF6Contacts_FOUND)
+    target_compile_definitions(koko_static PRIVATE KOKO_HAVE_AKONADI)
+    target_link_libraries(koko_static PUBLIC KPim6::AkonadiCore KF6::Contacts)
+endif()
 
 find_package(OpenCV QUIET COMPONENTS core imgproc objdetect dnn)
 if(OpenCV_FOUND)
@@ -151,6 +159,7 @@ ecm_target_qml_sources(koko_static SOURCES
     qml/FolderMosaic.qml
     qml/PeoplePage.qml
     qml/PersonPage.qml
+    qml/NameField.qml
     qml/ShareAction.qml
     qml/ShareDialog.qml
     qml/ShareMenu.qml

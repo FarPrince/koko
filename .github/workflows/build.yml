@@ -17,7 +17,7 @@ jobs:
             qt6-base qt6-declarative qt6-location qt6-positioning qt6-multimedia qt6-svg qt6-5compat \
             kirigami ki18n kio kfilemetadata kconfig kconfigwidgets kcoreaddons kcrash knotifications \
             kdbusaddons kguiaddons purpose kirigami-addons kquickimageeditor kdeclarative exiv2 opencv \
-            kwidgetsaddons kitemviews kitemmodels kservice kcolorscheme kiconthemes kxmlgui qt6-tools
+            akonadi kcontacts kwidgetsaddons kitemviews kitemmodels kservice kcolorscheme kiconthemes kxmlgui qt6-tools
       - name: Build kirigami-app-components
         run: |
           git clone --depth 1 -b v1.1.1 https://github.com/KDE/kirigami-app-components /tmp/kac
