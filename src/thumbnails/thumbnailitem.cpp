@@ -149,7 +149,7 @@ void ThumbnailItem::updatePaintedRect()
     // In the future, we should have a better solution for getting a preview that can fill the size
     // we specify, so all thumbnails are filled.
     const Qt::AspectRatioMode aspectRatioMode =
-        (boundingRect.width() <= imageSize.width() && boundingRect.height() <= imageSize.height()) ? Qt::KeepAspectRatioByExpanding : Qt::KeepAspectRatio;
+        (!m_fit && boundingRect.width() <= imageSize.width() && boundingRect.height() <= imageSize.height()) ? Qt::KeepAspectRatioByExpanding : Qt::KeepAspectRatio;
 
     scaled.scale(boundingRect.size(), aspectRatioMode);
     QRectF rect(QPointF(0, 0), scaled);

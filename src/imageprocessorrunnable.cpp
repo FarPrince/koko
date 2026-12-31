@@ -52,6 +52,12 @@ void ImageProcessorRunnable::run()
 
     ii.tags = extractor.tags();
 
+    // Videos have no size here: opening one as a picture gives nothing
+    if (!extractor.mimeType().startsWith(QLatin1String("video/"))) {
+        ii.width = extractor.pixelSize().width();
+        ii.height = extractor.pixelSize().height();
+    }
+
     ii.dateTime = extractor.dateTime();
 
     QMetaObject::invokeMethod(ImageStorage::instance(), "addImage", Qt::AutoConnection, Q_ARG(const ImageInfo &, ii));

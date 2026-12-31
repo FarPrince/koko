@@ -26,6 +26,8 @@ ImageStorage::ImageStorage(QObject *parent)
     connect(this, &ImageStorage::storageModified, this, [this] {
         m_dates.clear();
         m_datesLoaded = false;
+        m_aspects.clear();
+        m_aspectsLoaded = false;
     });
 
     QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/koko";
@@ -43,6 +45,11 @@ ImageStorage::ImageStorage(QObject *parent)
     pragma.exec(QStringLiteral("PRAGMA busy_timeout = 1000")); // Wait and retry instead of failing immediately
     pragma.exec(QStringLiteral("PRAGMA journal_mode = WAL")); // WAL allows concurrency instead of blocking
     pragma.exec(QStringLiteral("PRAGMA synchronous = NORMAL")); // Sync less often
+
+    // Where each picture was taken, kept so the map need not read every file again
+    pragma.exec(QStringLiteral("CREATE TABLE IF NOT EXISTS positions (url TEXT PRIMARY KEY, latitude REAL, longitude REAL, valid INTEGER)"));
+
+    pragma.exec(QStringLiteral("CREATE TABLE IF NOT EXISTS sizes (url TEXT PRIMARY KEY, width INTEGER, height INTEGER)"));
 
     if (db.tables().contains("files")) {
         QSqlQuery query(db);
@@ -164,6 +171,15 @@ void ImageStorage::addImage(const ImageInfo &ii)
         if (!query.exec()) {
             qDebug() << "FILE INSERT" << query.lastError();
         }
+    }
+
+    QSqlQuery size;
+    size.prepare("INSERT OR REPLACE INTO sizes (url, width, height) VALUES (?, ?, ?)");
+    size.addBindValue(ii.path);
+    size.addBindValue(ii.width);
+    size.addBindValue(ii.height);
+    if (!size.exec()) {
+        qDebug() << "size insert" << size.lastError();
     }
 
     for (const auto &tag : std::as_const(ii.tags)) {
@@ -696,7 +712,7 @@ bool ImageStorage::shouldReset()
     return shouldReset;
 }
 
-static const int s_dateVersion = 1;
+static const int s_dateVersion = 2; // 2 added picture sizes
 
 bool ImageStorage::datesOutdated() const
 {
@@ -724,6 +740,20 @@ QDateTime ImageStorage::captureDate(const QString &path)
         m_datesLoaded = true;
     }
     return m_dates.value(path);
+}
+
+double ImageStorage::aspectRatio(const QString &path)
+{
+    if (!m_aspectsLoaded) {
+        QSqlQuery query;
+        if (query.exec(QStringLiteral("SELECT url, width, height FROM sizes WHERE width > 0 AND height > 0"))) {
+            while (query.next()) {
+                m_aspects.insert(query.value(0).toString(), query.value(1).toDouble() / query.value(2).toDouble());
+            }
+        }
+        m_aspectsLoaded = true;
+    }
+    return m_aspects.value(path);
 }
 
 QStringList ImageStorage::allImages(int size, int offset)
@@ -756,6 +786,21 @@ void ImageStorage::removeImageInternal(const QString &filePath)
     query.addBindValue(filePath);
     if (!query.exec()) {
         qDebug() << "FILE del" << query.lastError();
+    }
+
+    QSqlQuery position;
+    position.prepare("DELETE FROM positions WHERE url = ?");
+    position.addBindValue(filePath);
+    if (!position.exec()) {
+        qDebug() << "position delete" << position.lastError();
+    }
+    Q_EMIT positionDropped(filePath);
+
+    QSqlQuery size;
+    size.prepare("DELETE FROM sizes WHERE url = ?");
+    size.addBindValue(filePath);
+    if (!size.exec()) {
+        qDebug() << "size delete" << size.lastError();
     }
 
     QSqlQuery query3;

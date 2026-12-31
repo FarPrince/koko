@@ -36,6 +36,7 @@ QHash<int, QByteArray> AbstractGalleryModel::roleNames() const
     roles[ModifiedRole] = "modified";
     roles[CreatedRole] = "created";
     roles[AccessedRole] = "accessed";
+    roles[AspectRole] = "aspect";
     return roles;
 }
 
@@ -64,6 +65,8 @@ QVariant AbstractGalleryModel::dataFromFileItem(const KFileItem &fileItem, int r
     }
     case CreatedRole:
         return fileItem.time(KFileItem::FileTimes::CreationTime);
+    case AspectRole:
+        return ImageStorage::instance()->aspectRatio(fileItem.localPath());
     case AccessedRole:
         return fileItem.time(KFileItem::FileTimes::AccessTime);
     default:

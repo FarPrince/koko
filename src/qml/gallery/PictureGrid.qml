@@ -7,13 +7,14 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
+import QtQuick.Window
 
 import org.kde.kirigami as Kirigami
 import org.kde.koko as Koko
 import org.kde.photos.thumbnails as KokoThumbnails
 
 /**
- * Reusable date-grouped grid of mixed-size (normal / wide / tall) square-cornered tiles.
+ * Reusable date-grouped rows of square-cornered tiles, each the shape of its picture.
  *
  * `model` is any gallery model (ideally a Koko.GallerySortFilterProxyModel, sorted newest first,
  * on top of Koko.GalleryAllImagesModel). Rows are grouped by the "modified" role's day. Optional
@@ -24,12 +25,12 @@ Item {
 
     property var model: null
 
-    /// Target tile edge in pixels; the column count follows from the width. Bound to the zoom slider.
+    /// Target row height in pixels. Bound to the zoom slider.
     property real tileSize: 180
     readonly property real minTileSize: 96
     readonly property real maxTileSize: 360
-    readonly property int columns: Math.max(2, Math.round(grid.width / root.tileSize))
-    readonly property real cellSize: Math.floor((grid.width - root.margin * 2 + root.spacing) / root.columns)
+    /// Width the rows fill
+    readonly property real rowWidth: Math.floor(grid.width - root.margin * 2)
 
     property bool showZoomControl: true
     property bool showDateHeaders: true
@@ -68,31 +69,33 @@ Item {
         }
     }
 
-    // Packs 1x1 / 2x1 / 1x2 tiles so that reading order, left to right and top to bottom, is model
-    // order: each tile starts at the first free cell, and a wide one that does not fit there is
-    // shown square. Returns {tiles: [{col,row,w,h}], rows}.
-    function pack(shapes, cols) {
-        const occupied = new Set();
-        const tiles = [];
-        let rowsUsed = 0;
-        let cell = 0; // row * cols + column
-        for (let i = 0; i < shapes.length; ++i) {
-            while (occupied.has(cell)) {
-                ++cell;
-            }
-            const col = cell % cols;
-            const row = Math.floor(cell / cols);
-            const w = shapes[i] === 1 && col + 1 < cols && !occupied.has(cell + 1) ? 2 : 1;
-            const h = shapes[i] === 2 ? 2 : 1;
-            for (let dr = 0; dr < h; ++dr) {
-                for (let dc = 0; dc < w; ++dc) {
-                    occupied.add(cell + dr * cols + dc);
+    // Splits pictures, in order, into rows. A row takes pictures until, at the target height,
+    // it would be full, then takes the height that makes them fill the width exactly. Nothing is
+    // cropped. The last row of a day keeps the target height.
+    function justify(aspects, width, height, spacing) {
+        const rows = [];
+        let start = 0;
+        let sum = 0;
+        for (let i = 0; i < aspects.length; ++i) {
+            sum += aspects[i];
+            const gaps = (i - start) * spacing;
+            const full = sum * height + gaps >= width;
+            if (full || i === aspects.length - 1) {
+                const fitted = (width - gaps) / sum;
+                const h = Math.max(1, Math.floor(full ? fitted : Math.min(height, fitted)));
+                const tiles = [];
+                let x = 0;
+                for (let j = start; j <= i; ++j) {
+                    const w = Math.round(aspects[j] * h);
+                    tiles.push({x: x, w: w});
+                    x += w + spacing;
                 }
+                rows.push({first: start, height: h, tiles: tiles});
+                start = i + 1;
+                sum = 0;
             }
-            tiles.push({col: col, row: row, w: w, h: h});
-            rowsUsed = Math.max(rowsUsed, row + h);
         }
-        return {tiles: tiles, rows: rowsUsed};
+        return rows;
     }
 
     Koko.PictureGrouper {
@@ -102,37 +105,46 @@ Item {
     }
 
     Component.onCompleted: reload()
-    onColumnsChanged: reload()
+    onRowWidthChanged: relayout.restart()
+    onTileSizeChanged: relayout.restart()
 
-    // How many tile rows one delegate holds. A day can have thousands of pictures, and only
+    // Not on every pixel of a window or slider drag
+    Timer {
+        id: relayout
+        interval: 60
+        onTriggered: root.reload()
+    }
+
+    // How many rows of pictures one delegate holds. A day can have thousands of pictures, and only
     // the bands near the view are built.
-    readonly property int bandRows: 4
+    readonly property int bandRows: 3
     property var bands: []
 
     function buildBands() {
         const result = [];
-        if (!(root.columns > 0)) {
+        if (!(root.rowWidth > 0)) {
             return result;
         }
         for (const group of grouper.groups) {
-            const placement = root.pack(grouper.shapes(group.first, group.count), root.columns);
-            const parts = [];
-            for (let i = 0; i < placement.tiles.length; ++i) {
-                const tile = placement.tiles[i];
-                const part = Math.floor(tile.row / root.bandRows);
-                while (parts.length <= part) {
-                    parts.push([]);
+            const rows = root.justify(grouper.aspects(group.first, group.count), root.rowWidth, root.tileSize, root.spacing);
+            for (let start = 0, part = 0; start < rows.length; start += root.bandRows, ++part) {
+                const tiles = [];
+                let y = 0;
+                for (const line of rows.slice(start, start + root.bandRows)) {
+                    for (let i = 0; i < line.tiles.length; ++i) {
+                        const tile = line.tiles[i];
+                        tiles.push({row: group.first + line.first + i, x: tile.x, y: y, w: tile.w, h: line.height});
+                    }
+                    y += line.height + root.spacing;
                 }
-                parts[part].push({row: group.first + i, col: tile.col, line: tile.row - part * root.bandRows, w: tile.w, h: tile.h});
-            }
-            for (let part = 0; part < parts.length; ++part) {
                 result.push({
                     title: group.title,
+                    date: group.date,
                     place: group.place,
                     part: part,
-                    lines: Math.min(root.bandRows, placement.rows - part * root.bandRows),
-                    last: part === parts.length - 1,
-                    tiles: parts[part]
+                    height: y,
+                    last: start + root.bandRows >= rows.length,
+                    tiles: tiles
                 });
             }
         }
@@ -169,6 +181,8 @@ Item {
     ListView {
         id: grid
         anchors.fill: parent
+        // The scroll bar has its own strip, so no picture goes under it
+        anchors.rightMargin: scrollBar.width
         clip: true
         cacheBuffer: Math.max(0, height)
         reuseItems: true
@@ -176,18 +190,23 @@ Item {
         // Set by reload(), which keeps the scroll position
         model: 0
 
-        Controls.ScrollBar.vertical: Controls.ScrollBar {}
+        Controls.ScrollBar.vertical: scrollBar
+
+        // Anything that moves the view while the user is at it shows the date
+        onMovingChanged: if (!moving) {
+            dateBubbleTimer.restart();
+        }
 
         delegate: Item {
             id: groupItem
 
             required property int index
 
-            readonly property var band: root.bands[index] ?? {title: "", place: "", part: 0, lines: 0, last: false, tiles: []}
+            readonly property var band: root.bands[index] ?? {title: "", place: "", part: 0, height: 0, last: false, tiles: []}
             readonly property real headerHeight: root.showDateHeaders && band.part === 0 ? Kirigami.Units.gridUnit * 2 + Kirigami.Units.smallSpacing : 0
 
             width: grid.width
-            height: headerHeight + band.lines * root.cellSize + (band.last ? Kirigami.Units.largeSpacing : 0)
+            height: headerHeight + band.height + (band.last ? Kirigami.Units.largeSpacing : 0)
 
             RowLayout {
                 id: header
@@ -229,10 +248,10 @@ Item {
                     readonly property var info: grouper.itemData(row)
                     readonly property bool selected: root.selectedUrls.indexOf(String(info.url)) >= 0
 
-                    x: root.margin + (place ? place.col : 0) * root.cellSize
-                    y: groupItem.headerHeight + (place ? place.line : 0) * root.cellSize
-                    width: (place ? place.w : 1) * root.cellSize - root.spacing
-                    height: (place ? place.h : 1) * root.cellSize - root.spacing
+                    x: root.margin + (place ? place.x : 0)
+                    y: groupItem.headerHeight + (place ? place.y : 0)
+                    width: place ? place.w : 0
+                    height: place ? place.h : 0
                     visible: !!place
 
                     Rectangle { // square corners, no radius
@@ -246,6 +265,7 @@ Item {
                         anchors.fill: parent
                         visible: picture.status !== Image.Ready
                         fileItem: tile.info.fileItem
+                        fit: true
                         priority: tile.row
                         opacity: tile.selected ? 0.65 : 1
                     }
@@ -254,8 +274,8 @@ Item {
                         id: picture
                         anchors.fill: parent
                         source: (tile.info.isVideo ?? false) ? "" : (tile.info.url ?? "")
-                        sourceSize.width: 512
-                        fillMode: Image.PreserveAspectCrop
+                        sourceSize.width: Math.min(1280, Math.round(tile.width * Screen.devicePixelRatio))
+                        fillMode: Image.PreserveAspectFit
                         asynchronous: true
                         autoTransform: true
                         opacity: tile.selected ? 0.65 : 1
@@ -362,6 +382,65 @@ Item {
         }
     }
 
+    Controls.ScrollBar {
+        id: scrollBar
+        anchors { top: parent.top; bottom: parent.bottom; right: parent.right }
+        orientation: Qt.Vertical
+        policy: Controls.ScrollBar.AlwaysOn
+        // Stays big enough to grab with tens of thousands of pictures
+        minimumSize: 0.06
+        onPressedChanged: if (!pressed) {
+            dateBubbleTimer.restart();
+        }
+    }
+
+    Timer {
+        id: dateBubbleTimer
+        interval: 800
+    }
+
+    // The date of the pictures at the top of the view, next to the scroll handle
+    Rectangle {
+        id: dateBubble
+
+        readonly property int bandIndex: grid.count > 0 ? grid.indexAt(1, grid.contentY + Kirigami.Units.gridUnit) : -1
+        readonly property var date: root.bands[bandIndex]?.date
+        property string text
+
+        // Between two bands indexAt finds nothing, so keep the last date
+        function update() {
+            if (date && !isNaN(date.getTime())) {
+                text = date.toLocaleDateString(Qt.locale(), "d MMM yyyy");
+            }
+        }
+        onDateChanged: update()
+        Component.onCompleted: update()
+
+        visible: opacity > 0 && text.length > 0
+        opacity: scrollBar.pressed || grid.moving || dateBubbleTimer.running ? 1 : 0
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Kirigami.Units.shortDuration
+            }
+        }
+
+        anchors.right: scrollBar.left
+        anchors.rightMargin: Kirigami.Units.smallSpacing
+        y: Math.max(0, Math.min(root.height - height, (scrollBar.visualPosition + scrollBar.visualSize / 2) * root.height - height / 2))
+        implicitWidth: dateLabel.implicitWidth + Kirigami.Units.largeSpacing * 2
+        implicitHeight: dateLabel.implicitHeight + Kirigami.Units.largeSpacing
+        radius: height / 2
+        color: Kirigami.Theme.highlightColor
+
+        Controls.Label {
+            id: dateLabel
+            anchors.centerIn: parent
+            text: dateBubble.text
+            font.bold: true
+            color: Kirigami.Theme.highlightedTextColor
+        }
+    }
+
     // Ctrl + wheel zoom
     WheelHandler {
         acceptedModifiers: Qt.ControlModifier
@@ -374,7 +453,7 @@ Item {
     Rectangle {
         id: zoomControl
         visible: root.showZoomControl
-        anchors { right: parent.right; bottom: parent.bottom; margins: Kirigami.Units.largeSpacing }
+        anchors { right: parent.right; bottom: parent.bottom; margins: Kirigami.Units.largeSpacing; rightMargin: Kirigami.Units.largeSpacing + scrollBar.width }
         radius: height / 2
         color: Kirigami.Theme.backgroundColor
         border.color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.2)

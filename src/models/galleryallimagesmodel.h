@@ -34,7 +34,7 @@ class GalleryAllImagesModel : public AbstractGalleryModel
 
 public:
     enum PictureRoles {
-        PlaceRole = AccessedRole + 1, // "place": "City, Country" or empty
+        PlaceRole = AspectRole + 1, // "place": "City, Country" or empty
         FavoriteRole, // "favorite": bool
         IsVideoRole, // "isVideo": bool
         DurationTextRole, // "durationText": e.g. "0:42", empty when unknown

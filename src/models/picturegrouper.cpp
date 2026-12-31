@@ -143,32 +143,6 @@ void PictureGrouper::rebuild()
     Q_EMIT groupsChanged();
 }
 
-int PictureGrouper::shapeForRow(int row) const
-{
-    if (!m_model || row < 0 || row >= m_model->rowCount()) {
-        return 0;
-    }
-    const QModelIndex index = m_model->index(row, 0);
-    const int videoRole = roleForName("isVideo");
-    if (videoRole >= 0 && m_model->data(index, videoRole).toBool()) {
-        return 0;
-    }
-    const int urlRole = roleForName("url");
-    if (urlRole < 0) {
-        return 0;
-    }
-    // Deterministic: depends only on the file URL, so tiles keep their shape across sorts and reloads
-    const uint h = qHash(m_model->data(index, urlRole).toUrl().toString(), 0x5bd1e995);
-    const uint bucket = h % 100;
-    if (bucket < 14) {
-        return 1; // wide (2x1)
-    }
-    if (bucket < 26) {
-        return 2; // tall (1x2)
-    }
-    return 0;
-}
-
 QVariantMap PictureGrouper::itemData(int row) const
 {
     QVariantMap map;
@@ -180,16 +154,26 @@ QVariantMap PictureGrouper::itemData(int row) const
     for (auto it = roles.cbegin(); it != roles.cend(); ++it) {
         map.insert(QString::fromUtf8(it.value()), m_model->data(index, it.key()));
     }
-    map.insert(QStringLiteral("shape"), shapeForRow(row));
     return map;
 }
 
-QVariantList PictureGrouper::shapes(int first, int count) const
+QVariantList PictureGrouper::aspects(int first, int count) const
 {
     QVariantList list;
+    if (!m_model) {
+        return list;
+    }
+    const int aspectRole = roleForName("aspect");
+    const int videoRole = roleForName("isVideo");
     list.reserve(count);
     for (int row = first; row < first + count; ++row) {
-        list << shapeForRow(row);
+        const QModelIndex index = m_model->index(row, 0);
+        double aspect = aspectRole >= 0 ? m_model->data(index, aspectRole).toDouble() : 0;
+        if (aspect <= 0) {
+            const bool video = videoRole >= 0 && m_model->data(index, videoRole).toBool();
+            aspect = video ? 16.0 / 9.0 : 4.0 / 3.0;
+        }
+        list << aspect;
     }
     return list;
 }
