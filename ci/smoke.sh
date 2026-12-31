@@ -41,25 +41,13 @@ exiftool -q -overwrite_original -DateTimeOriginal="2026:12:27 09:05:00" -GPSLati
 mkdir -p $P/Many; magick -size 640x480 gradient:"#444444-#999999" /tmp/tiny.jpg
 for i in $(seq 1 15000); do cp $P/Trips/Munich/a.jpg $P/Many/$i.jpg; done
 
+mkdir -p "$P/Trips/.hidden (RAW)" $P/Trips/.thumbnails
+magick -size 800x600 gradient:"#ff0000-#ffff00" "$P/Trips/.hidden (RAW)/raw.jpg"
+cp "$P/Trips/.hidden (RAW)/raw.jpg" $P/Trips/.thumbnails/thumb.jpg
+cp "$P/Trips/.hidden (RAW)/raw.jpg" $P/Trips/.trashed-gone.jpg
 export START_ARG=
-count() { echo "read after $1: $(sqlite3 $HOME/.local/share/koko/imageData.sqlite3 "select count(*) from files" 2>&1)"; }
-start p 3; shot p1-progress; count p1; sleep 6; shot p2-progress; count p2
-click 88 779 2; shot p3-collapsed; click 27 779 2
-sleep 240; shot p4-idle; count p4
-stop p
-ls $HOME/.local/share/koko
-rm -rf $P/Many
-
-export START_ARG=$P/Trips/Munich/a.jpg
-start v 25; shot v1-viewer
-xdotool key i; sleep 6; shot v2-details
-eval $(xdotool getwindowgeometry --shell $WID); echo "window at $X,$Y $WIDTH x $HEIGHT"
-TOP=$((Y + 800 - 152))
-xdotool mousemove 400 $TOP; sleep 1; xdotool mousedown 1; for d in 20 40 60 80; do xdotool mousemove 400 $((TOP + d)); sleep 0.3; done; xdotool mouseup 1; sleep 3
-shot v3-small-strip; grep -i filmstrip $HOME/.config/kokorc
-click 1100 $((Y + 340)) 12; shot v4-map
-click 21 $((Y + 22)) 5; shot v5-back
-xdotool key Right; sleep 6; shot v6-no-offset
-stop v
+start h 25; shot h1-pictures; index h
+click 100 125 5; shot h2-folders
+stop h
 
 for f in $OUT/*.png; do echo "=====IMG $(basename $f .png)"; magick "$f" -crop 1280x800+0+0 -resize 800x -quality 55 jpg:- | base64; echo "=====END"; done
