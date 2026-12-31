@@ -146,6 +146,8 @@ int main(int argc, char **argv)
     tracker.moveToThread(&trackerThread);
 
     ImageStorage::instance();
+    // The first scan finishes before its pictures are stored, so also look for faces as they arrive
+    QObject::connect(ImageStorage::instance(), &ImageStorage::storageModified, FaceIndexer::instance(), &FaceIndexer::start);
     Koko::Processor processor;
     QObject::connect(&tracker, &FileSystemTracker::imageAdded, &processor, &Koko::Processor::addFile);
     QObject::connect(&tracker, &FileSystemTracker::imageRemoved, &processor, &Koko::Processor::removeFile);
