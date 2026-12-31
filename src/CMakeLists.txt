@@ -144,6 +144,7 @@ ecm_target_qml_sources(koko_static SOURCES
     qml/CollectionsPage.qml
     qml/LocationsPage.qml
     qml/FavoritesPage.qml
+    qml/VideosPage.qml
     qml/PictureBrowser.qml
     qml/FolderMosaic.qml
     qml/PeoplePage.qml

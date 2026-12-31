@@ -96,6 +96,8 @@ install -Dm644 icons/koko-gallery.svg %{buildroot}%{_datadir}/icons/hicolor/scal
 - Files without a date are dated by their name or modification time, not the day they were copied
 - Previews on every map marker
 - Places nearest the middle of the map are listed first
+- Videos shows every video in the library
+- Faster map zooming
 
 * Thu Dec 31 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-5
 - Drag to resize the thumbnails under a picture

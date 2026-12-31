@@ -6,6 +6,7 @@
  *  SPDX-License-Identifier: LGPL-2.0-or-later
  */
 
+#include <QMimeDatabase>
 #include <QSqlQuery>
 
 #include <KLocalizedString>
@@ -19,6 +20,16 @@ GalleryAllImagesModel::GalleryAllImagesModel(QObject *parent)
 {
     connect(ImageStorage::instance(), &ImageStorage::storageModified, this, &GalleryAllImagesModel::populate);
     populate();
+}
+
+void GalleryAllImagesModel::setVideosOnly(bool videosOnly)
+{
+    if (m_videosOnly == videosOnly) {
+        return;
+    }
+    m_videosOnly = videosOnly;
+    populate();
+    Q_EMIT videosOnlyChanged();
 }
 
 QString GalleryAllImagesModel::title() const
@@ -77,7 +88,12 @@ void GalleryAllImagesModel::populate()
                                  "FROM files LEFT JOIN locations ON files.location = locations.id "
                                  "ORDER BY files.dateTime DESC"));
     if (query.exec()) {
+        const QMimeDatabase mimeTypes;
         while (query.next()) {
+            // By name only: opening every file to sniff it would be slow
+            if (m_videosOnly && !mimeTypes.mimeTypeForFile(query.value(0).toString(), QMimeDatabase::MatchExtension).name().startsWith(QLatin1String("video/"))) {
+                continue;
+            }
             Entry entry;
             entry.fileItem = KFileItem(QUrl(QStringLiteral("file://") + query.value(0).toString()));
             entry.dateTime = QDateTime::fromString(query.value(1).toString(), Qt::ISODate);

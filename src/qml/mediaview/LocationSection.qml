@@ -56,6 +56,24 @@ ColumnLayout {
             name: "osm.mapping.providersrepository.disabled"
             value: true
         }
+        // Keep tiles already seen, on disk and in memory, so zooming back is instant
+        PluginParameter {
+            name: "osm.mapping.cache.disk.size"
+            value: 524288000 // 500 MiB
+        }
+        PluginParameter {
+            name: "osm.mapping.cache.memory.size"
+            value: 67108864 // 64 MiB
+        }
+        PluginParameter {
+            name: "osm.mapping.cache.texture.size"
+            value: 67108864
+        }
+        // OpenStreetMap's tile policy does not allow fetching ahead, and it delays what is visible
+        PluginParameter {
+            name: "osm.mapping.prefetching_style"
+            value: "NoPrefetching"
+        }
     }
 
     Rectangle {

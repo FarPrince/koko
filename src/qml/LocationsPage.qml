@@ -124,6 +124,24 @@ Kirigami.Page {
             name: "osm.mapping.providersrepository.disabled"
             value: true
         }
+        // Keep tiles already seen, on disk and in memory, so zooming back is instant
+        PluginParameter {
+            name: "osm.mapping.cache.disk.size"
+            value: 524288000 // 500 MiB
+        }
+        PluginParameter {
+            name: "osm.mapping.cache.memory.size"
+            value: 67108864 // 64 MiB
+        }
+        PluginParameter {
+            name: "osm.mapping.cache.texture.size"
+            value: 67108864
+        }
+        // OpenStreetMap's tile policy does not allow fetching ahead, and it delays what is visible
+        PluginParameter {
+            name: "osm.mapping.prefetching_style"
+            value: "NoPrefetching"
+        }
     }
 
     GridLayout {
@@ -207,23 +225,12 @@ Kirigami.Page {
                                 height: width
                                 color: Kirigami.Theme.highlightColor
 
-                                // The thumbnail stays underneath for formats Image cannot read,
-                                // such as HEIC and raw files
+                                // The saved thumbnail: decoding the full picture again for
+                                // every zoom level made zooming slow and left markers grey
                                 KokoThumbnails.ThumbnailItem {
                                     anchors { fill: parent; margins: 3 }
-                                    visible: pinPicture.status !== Image.Ready
                                     fileItem: pin.previewItem
                                     priority: 0
-                                }
-
-                                Image {
-                                    id: pinPicture
-                                    anchors { fill: parent; margins: 3 }
-                                    source: pin.previewItem.url
-                                    sourceSize: Qt.size(128, 128)
-                                    fillMode: Image.PreserveAspectCrop
-                                    asynchronous: true
-                                    autoTransform: true
                                 }
                             }
 
