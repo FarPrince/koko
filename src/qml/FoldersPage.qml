@@ -6,6 +6,7 @@
 
 import QtQuick
 import QtQuick.Controls as Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
@@ -31,9 +32,22 @@ Kirigami.Page {
 
     title: i18nc("@title", "Folders")
     padding: Kirigami.Units.largeSpacing
-    background: RoundedPanel {}
+    Kirigami.Theme.colorSet: Kirigami.Theme.View
+    Kirigami.Theme.inherit: false
 
     actions: [
+        Kirigami.Action {
+            visible: !page.inFolder
+            icon.name: "folder-add-symbolic"
+            text: i18nc("@action:button", "Add Folder…")
+            onTriggered: folderDialog.open()
+        },
+        Kirigami.Action {
+            visible: page.inFolder
+            icon.name: "list-remove-symbolic"
+            text: i18nc("@action:button", "Remove from Gallery")
+            onTriggered: page.removeFolder(page.currentFolder)
+        },
         Kirigami.Action {
             visible: page.inFolder
             icon.name: "go-up-symbolic"
@@ -41,6 +55,27 @@ Kirigami.Page {
             onTriggered: page.goUp()
         }
     ]
+
+    function removeFolder(url: url): void {
+        Koko.DirModelUtils.removeLibraryFolder(url);
+        page.currentFolder = Qt.url("");
+    }
+
+    FolderDialog {
+        id: folderDialog
+        title: i18nc("@title:window", "Add Folder to Gallery")
+        onAccepted: Koko.DirModelUtils.addLibraryFolder(selectedFolder)
+    }
+
+    Controls.Menu {
+        id: folderMenu
+        property url folder
+        Controls.MenuItem {
+            icon.name: "list-remove-symbolic"
+            text: i18nc("@action:inmenu", "Remove from Gallery")
+            onTriggered: page.removeFolder(folderMenu.folder)
+        }
+    }
 
     function openFolder(url: url): void {
         page.currentFolder = url;
@@ -146,6 +181,14 @@ Kirigami.Page {
             }
 
             onClicked: page.openFolder(delegate.url)
+
+            TapHandler {
+                acceptedButtons: Qt.RightButton
+                onTapped: {
+                    folderMenu.folder = delegate.url;
+                    folderMenu.popup();
+                }
+            }
         }
 
         Kirigami.PlaceholderMessage {

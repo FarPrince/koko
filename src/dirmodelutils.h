@@ -33,6 +33,11 @@ public:
     Q_INVOKABLE QString fileNameOfUrl(const QUrl &url) const;
     Q_INVOKABLE QUrl parentOfUrl(const QUrl &url) const;
 
+    // The gallery's folders. Removing one only hides it, files stay where they are.
+    Q_INVOKABLE QStringList libraryFolders() const;
+    Q_INVOKABLE void addLibraryFolder(const QUrl &folder) const;
+    Q_INVOKABLE void removeLibraryFolder(const QUrl &folder) const;
+
     Q_INVOKABLE void mkdir(const QUrl &path) const;
     Q_INVOKABLE void deleteUrls(const QList<QUrl> &urls) const;
     Q_INVOKABLE void restoreUrls(const QList<QUrl> &urls) const;

@@ -4,6 +4,9 @@
  */
 
 #include "facestorage.h"
+#include "library.h"
+
+#include <algorithm>
 
 #include <QDateTime>
 #include <QDebug>
@@ -238,14 +241,22 @@ QList<PersonInfo> FaceStorage::people(int minimumPhotos)
 {
     QList<PersonInfo> list;
     QSqlQuery q(db());
-    q.prepare(QStringLiteral("SELECT p.id, p.name, COUNT(DISTINCT f.imageUrl) AS n FROM people p JOIN faces f ON f.personId = p.id "
-                             "GROUP BY p.id HAVING n >= ? ORDER BY (p.name = '') ASC, n DESC, p.id ASC"));
-    q.addBindValue(minimumPhotos);
+    q.prepare(QStringLiteral("SELECT p.id, p.name FROM people p ORDER BY p.id"));
     if (q.exec()) {
         while (q.next()) {
-            list.append({q.value(0).toInt(), q.value(1).toString(), q.value(2).toInt()});
+            const int count = imagesForPerson(q.value(0).toInt()).size();
+            if (count > 0 && count >= minimumPhotos) {
+                list.append({q.value(0).toInt(), q.value(1).toString(), count});
+            }
         }
     }
+    // Named people first, then by number of photos
+    std::stable_sort(list.begin(), list.end(), [](const PersonInfo &a, const PersonInfo &b) {
+        if (a.name.isEmpty() != b.name.isEmpty()) {
+            return b.name.isEmpty();
+        }
+        return a.photoCount > b.photoCount;
+    });
     return list;
 }
 
@@ -268,7 +279,9 @@ QStringList FaceStorage::imagesForPerson(int personId)
     q.addBindValue(personId);
     if (q.exec()) {
         while (q.next()) {
-            list.append(q.value(0).toString());
+            if (Library::contains(q.value(0).toString())) {
+                list.append(q.value(0).toString());
+            }
         }
     }
     return list;
@@ -302,9 +315,16 @@ FaceRecord FaceStorage::face(int faceId)
 int FaceStorage::representativeFace(int personId)
 {
     QSqlQuery q(db());
-    q.prepare(QStringLiteral("SELECT id FROM faces WHERE personId = ? ORDER BY bw * bh DESC LIMIT 1"));
+    q.prepare(QStringLiteral("SELECT id, imageUrl FROM faces WHERE personId = ? ORDER BY bw * bh DESC"));
     q.addBindValue(personId);
-    return (q.exec() && q.next()) ? q.value(0).toInt() : 0;
+    if (q.exec()) {
+        while (q.next()) {
+            if (Library::contains(q.value(1).toString())) {
+                return q.value(0).toInt();
+            }
+        }
+    }
+    return 0;
 }
 
 bool FaceStorage::renamePerson(int personId, const QString &name)

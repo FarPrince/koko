@@ -4,6 +4,7 @@
 
 import QtQuick
 import QtQuick.Controls as QQC2
+import QtQuick.Dialogs
 import org.kde.kirigami as Kirigami
 import QtQuick.Layouts
 import org.kde.koko as Koko
@@ -11,7 +12,76 @@ import org.kde.koko as Koko
 Kirigami.ScrollablePage {
     id: root
 
+    readonly property var libraryFolders: {
+        Koko.Config.addedFolders;
+        Koko.Config.removedFolders;
+        return Koko.DirModelUtils.libraryFolders();
+    }
+
+    FolderDialog {
+        id: folderDialog
+        title: i18nc("@title:window", "Add Folder to Gallery")
+        onAccepted: Koko.DirModelUtils.addLibraryFolder(selectedFolder)
+    }
+
     Kirigami.Form {
+        Kirigami.FormGroup {
+            title: i18nc("@title:group", "Folders")
+
+            Repeater {
+                model: root.libraryFolders
+
+                Kirigami.FormEntry {
+                    id: shownEntry
+                    required property string modelData
+
+                    contentItem: RowLayout {
+                        QQC2.Label {
+                            Layout.fillWidth: true
+                            text: shownEntry.modelData
+                            elide: Text.ElideMiddle
+                        }
+                        QQC2.ToolButton {
+                            icon.name: "list-remove-symbolic"
+                            text: i18nc("@action:button", "Remove")
+                            onClicked: Koko.DirModelUtils.removeLibraryFolder("file://" + encodeURI(shownEntry.modelData).replace(/#/g, "%23").replace(/\?/g, "%3F"))
+                        }
+                    }
+                }
+            }
+
+            Repeater {
+                model: Koko.Config.removedFolders
+
+                Kirigami.FormEntry {
+                    id: removedEntry
+                    required property string modelData
+
+                    contentItem: RowLayout {
+                        QQC2.Label {
+                            Layout.fillWidth: true
+                            text: i18nc("@label a folder hidden from the gallery", "%1 (removed)", removedEntry.modelData)
+                            color: Kirigami.Theme.disabledTextColor
+                            elide: Text.ElideMiddle
+                        }
+                        QQC2.ToolButton {
+                            icon.name: "edit-undo-symbolic"
+                            text: i18nc("@action:button", "Restore")
+                            onClicked: Koko.DirModelUtils.addLibraryFolder("file://" + encodeURI(removedEntry.modelData).replace(/#/g, "%23").replace(/\?/g, "%3F"))
+                        }
+                    }
+                }
+            }
+
+            Kirigami.FormEntry {
+                contentItem: QQC2.Button {
+                    icon.name: "folder-add-symbolic"
+                    text: i18nc("@action:button", "Add Folder…")
+                    onClicked: folderDialog.open()
+                }
+            }
+        }
+
         Kirigami.FormGroup {
             Kirigami.FormEntry {
                 title: i18nc("@label:slider", "Thumbnail size:")

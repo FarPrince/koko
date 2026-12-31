@@ -8,12 +8,13 @@
 #define FILESYSTEMIMAGEFETCHER_H
 
 #include <QObject>
+#include <QStringList>
 
 class FileSystemImageFetcher : public QObject
 {
     Q_OBJECT
 public:
-    explicit FileSystemImageFetcher(const QString &folder, QObject *parent = nullptr);
+    explicit FileSystemImageFetcher(const QStringList &folders, QObject *parent = nullptr);
     void fetch();
 
 signals:
@@ -24,7 +25,7 @@ private slots:
     void slotProcess();
 
 private:
-    QString m_folder;
+    QStringList m_folders;
 };
 
 #endif // FILESYSTEMIMAGEFETCHER_H

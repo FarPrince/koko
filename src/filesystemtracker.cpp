@@ -8,6 +8,7 @@
 #include "filesystemtracker.h"
 
 #include "filesystemimagefetcher.h"
+#include "librarypaths.h"
 
 #include <QSqlDatabase>
 #include <QSqlError>
@@ -121,6 +122,9 @@ void FileSystemTracker::slotImageResult(const QString &file)
 {
     QString filePath = file;
     filePath.replace("file://", "");
+    if (!LibraryPaths::contains(filePath, m_roots, m_removed)) {
+        return;
+    }
     QSqlQuery query(QSqlDatabase::database("fstracker"));
     query.prepare("SELECT id, metadataChangeTime from files where url = ?");
     query.addBindValue(filePath);
@@ -154,7 +158,7 @@ void FileSystemTracker::slotImageResult(const QString &file)
     m_filePaths << filePath;
 }
 
-void FileSystemTracker::slotFetchFinished()
+void FileSystemTracker::slotFetchFinished(const QString &scope)
 {
     QSqlQuery query(QSqlDatabase::database("fstracker"));
     query.prepare("SELECT url from files");
@@ -166,7 +170,7 @@ void FileSystemTracker::slotFetchFinished()
     while (query.next()) {
         QString filePath = query.value(0).toString();
 
-        if (filePath.contains(m_subFolder) && !m_filePaths.contains(filePath)) {
+        if (LibraryPaths::isUnder(filePath, scope) && !m_filePaths.contains(filePath)) {
             removeFile(filePath);
         }
     }
@@ -209,20 +213,18 @@ void FileSystemTracker::slotNewFiles(const QStringList &files)
     m_filePaths.clear();
 }
 
-void FileSystemTracker::setFolder(const QString &folder)
+void FileSystemTracker::setLibrary(const QStringList &roots, const QStringList &removed)
 {
-    if (m_folder == folder) {
-        return;
+    for (const QString &root : std::as_const(m_roots)) {
+        KDirWatch::self()->removeDir(root);
     }
-
-    KDirWatch::self()->removeDir(m_folder);
-    m_folder = folder;
-    KDirWatch::self()->addDir(m_folder, KDirWatch::WatchSubDirs);
-}
-
-QString FileSystemTracker::folder() const
-{
-    return m_folder;
+    m_roots = roots;
+    m_removed = removed;
+    for (const QString &root : std::as_const(m_roots)) {
+        KDirWatch::self()->addDir(root, KDirWatch::WatchSubDirs);
+    }
+    // Everything indexed and no longer found, anywhere, is dropped
+    scan(m_roots, QStringLiteral("/"));
 }
 
 void FileSystemTracker::setSubFolder(const QString &folder)
@@ -235,14 +237,19 @@ void FileSystemTracker::setSubFolder(const QString &folder)
 
 void FileSystemTracker::reindexSubFolder()
 {
-    FileSystemImageFetcher *fetcher = new FileSystemImageFetcher(m_subFolder);
+    scan({m_subFolder}, m_subFolder);
+}
+
+void FileSystemTracker::scan(const QStringList &folders, const QString &scope)
+{
+    FileSystemImageFetcher *fetcher = new FileSystemImageFetcher(folders);
     connect(fetcher, &FileSystemImageFetcher::imageResult, this, &FileSystemTracker::slotImageResult, Qt::QueuedConnection);
     connect(
         fetcher,
         &FileSystemImageFetcher::finished,
         this,
-        [this, fetcher] {
-            slotFetchFinished();
+        [this, fetcher, scope] {
+            slotFetchFinished(scope);
             fetcher->deleteLater();
         },
         Qt::QueuedConnection);

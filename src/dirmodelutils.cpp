@@ -11,6 +11,7 @@
 #include <KIO/RestoreJob>
 
 #include "dirmodelutils.h"
+#include "library.h"
 
 DirModelUtils::DirModelUtils(QObject *parent)
     : QObject(parent)
@@ -131,6 +132,42 @@ QUrl DirModelUtils::parentOfUrl(const QUrl &url) const
     auto path = QDir(url.toLocalFile());
     path.cdUp();
     return QUrl(path.absolutePath());
+}
+
+QStringList DirModelUtils::libraryFolders() const
+{
+    QStringList folders;
+    const QStringList roots = Library::roots();
+    for (const QString &root : roots) {
+        if (Library::contains(root)) {
+            folders << root;
+        }
+    }
+    return folders;
+}
+
+static void changeLibrary(const QUrl &folder, void (*change)(const QString &, const QStringList &, QStringList &, QStringList &))
+{
+    if (!folder.isLocalFile()) {
+        return;
+    }
+    auto config = Config::self();
+    QStringList added = config->addedFolders();
+    QStringList removed = config->removedFolders();
+    change(folder.toLocalFile(), Library::defaultRoots(), added, removed);
+    config->setAddedFolders(added);
+    config->setRemovedFolders(removed);
+    config->save();
+}
+
+void DirModelUtils::addLibraryFolder(const QUrl &folder) const
+{
+    changeLibrary(folder, LibraryPaths::add);
+}
+
+void DirModelUtils::removeLibraryFolder(const QUrl &folder) const
+{
+    changeLibrary(folder, LibraryPaths::remove);
 }
 
 void DirModelUtils::mkdir(const QUrl &path) const

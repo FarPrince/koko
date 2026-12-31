@@ -39,6 +39,12 @@ SPDX-License-Identifier: LGPL-2.1-or-later
         <entry name="SavedFolders" type="PathList">
             <label>List of saved folders.</label>
         </entry>
+        <entry name="AddedFolders" type="PathList">
+            <label>Folders shown in the gallery besides the Pictures folder.</label>
+        </entry>
+        <entry name="RemovedFolders" type="PathList">
+            <label>Folders hidden from the gallery.</label>
+        </entry>
         <entry name="ImageViewBackgroundColor" type="Enum">
             <label>Background color for image view</label>
             <choices>
