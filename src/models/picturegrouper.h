@@ -38,10 +38,10 @@ public:
 
     QVariantList groups() const;
 
-    /*! All role values of a row keyed by role name, plus "shape" (0 normal, 1 wide, 2 tall). */
+    /*! All role values of a row keyed by role name,. */
     Q_INVOKABLE QVariantMap itemData(int row) const;
-    /*! Tile shapes for rows [first, first + count). */
-    Q_INVOKABLE QVariantList shapes(int first, int count) const;
+    /*! Width / height of rows [first, first + count), with a guess where unknown. */
+    Q_INVOKABLE QVariantList aspects(int first, int count) const;
 
 Q_SIGNALS:
     void modelChanged();
@@ -50,7 +50,6 @@ Q_SIGNALS:
 private:
     void scheduleRebuild();
     void rebuild();
-    int shapeForRow(int row) const;
     int roleForName(const QByteArray &name) const;
 
     QPointer<QAbstractItemModel> m_model;

@@ -12,6 +12,7 @@
 #include <QDebug>
 #include <QFile>
 #include <QPointer>
+#include <QSqlDatabase>
 #include <QSqlQuery>
 #include <QUrl>
 #include <QVariantMap>
@@ -96,6 +97,16 @@ GeoPhotoIndex::GeoPhotoIndex(QObject *parent)
     : QObject(parent)
 {
     connect(ImageStorage::instance(), &ImageStorage::storageModified, this, &GeoPhotoIndex::refresh);
+    connect(ImageStorage::instance(), &ImageStorage::positionDropped, this, [this](const QString &path) {
+        m_positions.remove(path);
+    });
+
+    QSqlQuery query;
+    if (query.exec(u"SELECT url, latitude, longitude, valid FROM positions"_s)) {
+        while (query.next()) {
+            m_positions.insert(query.value(0).toString(), Position{query.value(3).toBool(), query.value(1).toDouble(), query.value(2).toDouble()});
+        }
+    }
     refresh();
 }
 
@@ -125,13 +136,7 @@ void GeoPhotoIndex::refresh()
 
     // Everything touching the database happens here, on the main thread
     m_known.clear();
-    const KFileItemList items = ImageStorage::instance()->imagesForAll();
-    for (const KFileItem &item : items) {
-        const QString path = item.localPath();
-        if (!path.isEmpty()) {
-            m_known << path;
-        }
-    }
+    m_known = ImageStorage::instance()->allImages();
 
     m_placeNames.clear();
     QSqlQuery query;
@@ -172,9 +177,19 @@ void GeoPhotoIndex::refresh()
         QMetaObject::invokeMethod(
             this,
             [this, found]() {
+                QSqlDatabase db = QSqlDatabase::database();
+                db.transaction();
+                QSqlQuery save;
+                save.prepare(u"INSERT OR REPLACE INTO positions (url, latitude, longitude, valid) VALUES (?, ?, ?, ?)"_s);
                 for (auto it = found.constBegin(); it != found.constEnd(); ++it) {
                     m_positions.insert(it.key(), it.value());
+                    save.addBindValue(it.key());
+                    save.addBindValue(it.value().latitude);
+                    save.addBindValue(it.value().longitude);
+                    save.addBindValue(int(it.value().valid));
+                    save.exec();
                 }
+                db.commit();
                 QThread *thread = m_thread;
                 m_thread = nullptr;
                 if (thread) {

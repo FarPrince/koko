@@ -21,6 +21,9 @@ public:
     QDateTime dateTime;
     QStringList tags;
     bool favorite = false;
+    // As shown, after rotation; 0 when unknown
+    int width = 0;
+    int height = 0;
 };
 
 class ImageStorage : public QObject
@@ -94,6 +97,8 @@ public:
     void setDatesCurrent();
     // When the picture was taken, if it has been read
     QDateTime captureDate(const QString &path);
+    // Width divided by height, or 0 when unknown
+    double aspectRatio(const QString &path);
 
     QStringList allImages(int size = -1, int offset = 0);
 
@@ -101,11 +106,14 @@ public:
     static bool shouldReset();
 
 signals:
+    void positionDropped(const QString &path);
     void storageModified();
 
 private:
     QHash<QString, QDateTime> m_dates; // cache for captureDate()
     bool m_datesLoaded = false;
+    QHash<QString, double> m_aspects; // cache for aspectRatio()
+    bool m_aspectsLoaded = false;
 
     void removeImageInternal(const QString &filePath);
 

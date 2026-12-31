@@ -177,6 +177,14 @@ private:
     // Set for dates worked out from the file instead of read from the picture
     QString m_zoneName;
     bool m_hasTime = true;
+
+public:
+    QSize pixelSize() const
+    {
+        return {m_width, m_height};
+    }
+
+private:
     int m_height;
     int m_width;
     bool m_favorite;

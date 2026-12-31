@@ -25,13 +25,20 @@ Kirigami.Page {
 
     /// Tile edge target in pixels (zoom). Persist from the shell if desired.
     property alias tileSize: pictureGrid.tileSize
-    readonly property alias columns: pictureGrid.columns
     readonly property alias grid: pictureGrid
     readonly property bool isEmpty: pictureGrid.count === 0
     /// URL of the picture last opened/selected
     property url currentUrl
 
     title: i18nc("@title", "Pictures")
+
+    actions: Kirigami.Action {
+        text: i18nc("@label", "Thumbnail size")
+        displayHint: Kirigami.DisplayHint.KeepVisible
+        displayComponent: ZoomSlider {
+            grid: pictureGrid
+        }
+    }
     padding: Kirigami.Units.largeSpacing
     Kirigami.Theme.colorSet: Kirigami.Theme.View
     Kirigami.Theme.inherit: false
@@ -73,6 +80,7 @@ Kirigami.Page {
         id: pictureGrid
         anchors.fill: parent
         model: proxyModel
+        showZoomControl: false
 
         onActivated: (url, row) => page.openMediaViewPage(url)
     }

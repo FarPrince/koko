@@ -156,9 +156,16 @@ Kirigami.Page {
             Layout.fillHeight: true
             Layout.minimumHeight: Kirigami.Units.gridUnit * 12
 
+            WorldBackground {
+                anchors.fill: parent
+                map: map
+            }
+
             Map {
                 id: map
                 anchors.fill: parent
+                // Where tiles have not arrived, the world map underneath shows through
+                color: "transparent"
                 plugin: osmPlugin
                 center: QtPositioning.coordinate(20, 0)
                 zoomLevel: 2

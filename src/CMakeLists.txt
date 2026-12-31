@@ -105,6 +105,7 @@ ecm_add_qml_module(koko_static
 ecm_target_qml_sources(koko_static SOURCES
     qml/gallery/GalleryPage.qml
     qml/gallery/PictureGrid.qml
+    qml/gallery/ZoomSlider.qml
     qml/gallery/VideoDuration.qml
     qml/gallery/PicturesPage.qml
     qml/gallery/GalleryDelegate.qml
@@ -145,6 +146,7 @@ ecm_target_qml_sources(koko_static SOURCES
     qml/LocationsPage.qml
     qml/FavoritesPage.qml
     qml/VideosPage.qml
+    qml/WorldBackground.qml
     qml/PictureBrowser.qml
     qml/FolderMosaic.qml
     qml/PeoplePage.qml
@@ -157,6 +159,9 @@ ecm_target_qml_sources(koko_static SOURCES
     qml/Settings/PhotosConfigurationView.qml
     qml/Settings/GeneralConfigPage.qml
 )
+
+set_source_files_properties(qml/worldmap.jpg PROPERTIES QT_RESOURCE_ALIAS worldmap.jpg)
+qt_target_qml_sources(koko_static RESOURCES qml/worldmap.jpg)
 
 if(ANDROID)
     target_link_libraries(koko_static PUBLIC Qt::AndroidExtras)

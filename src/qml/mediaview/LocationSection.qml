@@ -82,9 +82,15 @@ ColumnLayout {
         color: Kirigami.Theme.backgroundColor
         clip: true
 
+        WorldBackground {
+            anchors.fill: parent
+            map: map
+        }
+
         Map {
             id: map
             anchors.fill: parent
+            color: "transparent"
             plugin: osmPlugin
             center: root.coord
             zoomLevel: 14

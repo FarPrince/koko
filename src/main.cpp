@@ -14,6 +14,7 @@
 #include <QDir>
 #include <QStandardPaths>
 #include <QThread>
+#include <QTimer>
 
 #include <KAboutData>
 #include <KCrash>
@@ -40,6 +41,7 @@
 #include "filemenumanager.h"
 #include "filesystemtracker.h"
 #include "galleryopenmodel.h"
+#include "galleryplacesmodel.h"
 #include "imagestorage.h"
 #include "kokoconfig.h"
 #include "library.h"
@@ -246,6 +248,11 @@ int main(int argc, char **argv)
     // we want different main files on desktop or mobile
     // very small difference as they as they are subclasses of the same thing
     engine.loadFromModule(u"org.kde.koko"_s, u"Main"_s);
+
+    // Have the map's markers ready before it is opened
+    QTimer::singleShot(2000, &app, [] {
+        GeoPhotoIndex::instance();
+    });
 
     // Closing the window must end the app. Background jobs such as thumbnail previews hold
     // Qt's quit lock, which otherwise keeps the process running with no window.

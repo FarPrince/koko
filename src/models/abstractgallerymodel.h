@@ -53,6 +53,7 @@ public:
         ModifiedRole, // Date modified
         CreatedRole, // Date created
         AccessedRole, // Date accessed
+        AspectRole, // Width / height of a picture, 0 when unknown
     };
     Q_ENUM(ImageRoles)
 

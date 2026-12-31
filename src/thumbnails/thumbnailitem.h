@@ -18,6 +18,8 @@ class ThumbnailItem : public QQuickPaintedItem
 
     Q_PROPERTY(KFileItem fileItem READ fileItem WRITE setFileItem NOTIFY fileItemChanged REQUIRED)
     Q_PROPERTY(int priority READ priority WRITE setPriority NOTIFY priorityChanged REQUIRED)
+    // Show the whole thumbnail, never cropped
+    Q_PROPERTY(bool fit MEMBER m_fit NOTIFY fitChanged)
     Q_PROPERTY(bool thumbnailReady READ thumbnailReady NOTIFY thumbnailReadyChanged)
 
 public:
@@ -36,6 +38,7 @@ public:
     void paint(QPainter *painter) override;
 
 Q_SIGNALS:
+    void fitChanged();
     void fileItemChanged();
     void priorityChanged();
     void thumbnailReadyChanged();
@@ -57,4 +60,5 @@ private:
     QSize m_thumbnailSize;
     int m_priority;
     bool m_thumbnailReady;
+    bool m_fit = false;
 };

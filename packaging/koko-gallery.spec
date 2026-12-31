@@ -5,9 +5,9 @@
 
 Name:           koko-gallery
 Version:        26.12.0
-Release:        6%{?dist}
+Release:        7%{?dist}
 Summary:        Samsung-style photo gallery based on KDE Koko
-License:        LGPL-2.1-or-later AND LGPL-2.0-or-later AND (GPL-2.0-only OR GPL-3.0-only) AND BSD-2-Clause AND CC-BY-4.0
+License:        LGPL-2.1-or-later AND LGPL-2.0-or-later AND (GPL-2.0-only OR GPL-3.0-only) AND BSD-2-Clause AND CC-BY-4.0 AND CC0-1.0
 URL:            https://github.com/FarPrince/koko
 Source0:        %{name}-%{version}.tar.gz
 
@@ -91,6 +91,13 @@ install -Dm644 icons/koko-gallery.svg %{buildroot}%{_datadir}/icons/hicolor/scal
 %{_datadir}/icons/hicolor/scalable/apps/koko-gallery.svg
 
 %changelog
+* Thu Dec 31 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-7
+- A built-in world map shows under the map tiles while they load
+- Map markers are ready when the map opens
+- The scroll bar no longer covers pictures and shows the date while scrolling
+- Whole pictures in rows, without cropping
+- The size slider for Pictures is in the header
+
 * Thu Dec 31 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-6
 - Pictures and the viewer follow the same order
 - Files without a date are dated by their name or modification time, not the day they were copied
