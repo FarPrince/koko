@@ -90,6 +90,7 @@ private:
     QTimer m_progressTimer;
 
     CommitTimer m_commitTimer;
+    int m_commitInterval = CommitTimer::s_firstCommit;
     ReverseGeoCoder m_geoCoder;
     bool m_initialScanDone;
     // Last, so that it waits for its jobs before the geocoder they use goes away

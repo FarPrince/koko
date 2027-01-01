@@ -153,6 +153,19 @@ Kirigami.ApplicationWindow {
         }
     }
 
+    // Each of these reads the whole library, and again after every change to it, so none is
+    // made before something asks for it
+    property var galleryModels: new Map()
+
+    function galleryModelFor(component: Component): var {
+        let model = root.galleryModels.get(component);
+        if (!model) {
+            model = component.createObject(root);
+            root.galleryModels.set(component, model);
+        }
+        return model;
+    }
+
     function navigate(modelType, path): void {
         let targetModel;
 
@@ -176,22 +189,22 @@ Kirigami.ApplicationWindow {
                 targetModel = Koko.GalleryOpenModel;
                 break;
             case Koko.NavigationActions.FolderModel:
-                targetModel = galleryFolderModel;
+                targetModel = root.galleryModelFor(galleryFolderModel);
                 break;
             case Koko.NavigationActions.FavoritesModel:
-                targetModel = galleryFavoritesModel;
+                targetModel = root.galleryModelFor(galleryFavoritesModel);
                 break;
             case Koko.NavigationActions.AllImagesModel:
-                targetModel = galleryAllImagesModel;
+                targetModel = root.galleryModelFor(galleryAllImagesModel);
                 break;
             case Koko.NavigationActions.LocationModel:
-                targetModel = galleryLocationModel;
+                targetModel = root.galleryModelFor(galleryLocationModel);
                 break;
             case Koko.NavigationActions.TimeModel:
-                targetModel = galleryTimeModel;
+                targetModel = root.galleryModelFor(galleryTimeModel);
                 break;
             case Koko.NavigationActions.TagsModel:
-                targetModel = galleryTagsModel;
+                targetModel = root.galleryModelFor(galleryTagsModel);
                 break;
             default:
                 return;
@@ -256,28 +269,34 @@ Kirigami.ApplicationWindow {
         }
     }
 
-    Koko.GalleryFolderModel {
+    Component {
         id: galleryFolderModel
+        Koko.GalleryFolderModel {}
     }
 
-    Koko.GalleryFavoritesModel {
+    Component {
         id: galleryFavoritesModel
+        Koko.GalleryFavoritesModel {}
     }
 
-    Koko.GalleryAllImagesModel {
+    Component {
         id: galleryAllImagesModel
+        Koko.GalleryAllImagesModel {}
     }
 
-    Koko.GalleryLocationModel {
+    Component {
         id: galleryLocationModel
+        Koko.GalleryLocationModel {}
     }
 
-    Koko.GalleryTimeModel {
+    Component {
         id: galleryTimeModel
+        Koko.GalleryTimeModel {}
     }
 
-    Koko.GalleryTagsModel {
+    Component {
         id: galleryTagsModel
+        Koko.GalleryTagsModel {}
     }
 
     Connections {

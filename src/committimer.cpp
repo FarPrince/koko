@@ -13,8 +13,13 @@ CommitTimer::CommitTimer(QObject *parent)
 {
     // Every update reloads the views, so they are spaced out while pictures keep arriving
     m_timer.setSingleShot(true);
-    m_timer.setInterval(3000);
+    m_timer.setInterval(s_firstCommit);
     connect(&m_timer, &QTimer::timeout, this, &CommitTimer::timeout);
+}
+
+void CommitTimer::setInterval(int msec)
+{
+    m_timer.setInterval(msec);
 }
 
 void CommitTimer::start()

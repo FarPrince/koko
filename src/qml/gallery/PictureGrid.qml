@@ -112,8 +112,16 @@ Item {
     Timer {
         id: relayout
         interval: 60
-        onTriggered: root.reload()
+        onTriggered: {
+            if (root.rowWidth !== root.builtWidth || root.tileSize !== root.builtTileSize) {
+                root.reload();
+            }
+        }
     }
+
+    // What the rows on screen were laid out for
+    property real builtWidth: -1
+    property real builtTileSize: -1
 
     // How many rows of pictures one delegate holds. A day can have thousands of pictures, and only
     // the bands near the view are built.
@@ -162,6 +170,8 @@ Item {
             part = root.bands[first].part;
             offset = grid.contentY - grid.itemAtIndex(first).y;
         }
+        root.builtWidth = root.rowWidth;
+        root.builtTileSize = root.tileSize;
         root.bands = buildBands();
         grid.model = root.bands.length;
         let index = -1;

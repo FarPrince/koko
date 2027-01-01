@@ -21,6 +21,10 @@ Processor::Processor(QObject *parent)
 {
     connect(&m_commitTimer, &CommitTimer::timeout, this, [&]() {
         ImageStorage::instance()->processImagesComplete();
+        // Each commit reloads the views, which takes longer the more there is to show. Through a
+        // long scan they come further and further apart.
+        m_commitInterval = idle() ? CommitTimer::s_firstCommit : qMin(m_commitInterval * 2, CommitTimer::s_longestCommit);
+        m_commitTimer.setInterval(m_commitInterval);
         if (idle()) {
             m_geoCoder.deinit();
             if (m_numFiles && m_initialScanDone)
