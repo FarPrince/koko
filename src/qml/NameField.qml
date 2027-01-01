@@ -45,6 +45,10 @@ ColumnLayout {
         field.forceActiveFocus();
     }
 
+    // The suggestion chosen with the arrow keys. Kept here: a ListView picks its first row by
+    // itself, and Enter would then replace what was typed.
+    property int chosen: -1
+
     spacing: 0
 
     Controls.TextField {
@@ -53,24 +57,22 @@ ColumnLayout {
         Layout.minimumWidth: Kirigami.Units.gridUnit * 18
         placeholderText: i18nc("@info:placeholder", "Name")
 
-        onTextChanged: list.currentIndex = -1
-        Keys.onDownPressed: list.currentIndex = Math.min(list.currentIndex + 1, list.count - 1)
-        Keys.onUpPressed: list.currentIndex = Math.max(list.currentIndex - 1, -1)
+        onTextChanged: root.chosen = -1
+        Keys.onDownPressed: root.chosen = Math.min(root.chosen + 1, root.matches.length - 1)
+        Keys.onUpPressed: root.chosen = Math.max(root.chosen - 1, -1)
         onAccepted: {
-            if (list.currentIndex >= 0) {
-                text = root.matches[list.currentIndex];
+            if (root.chosen >= 0) {
+                text = root.matches[root.chosen];
             }
             root.accepted();
         }
     }
 
     ListView {
-        id: list
         Layout.fillWidth: true
         Layout.preferredHeight: contentHeight
         interactive: false
         model: root.matches
-        currentIndex: -1
 
         delegate: Controls.ItemDelegate {
             required property string modelData
@@ -79,7 +81,7 @@ ColumnLayout {
             width: ListView.view.width
             icon.name: "user-identity"
             text: modelData
-            highlighted: ListView.isCurrentItem
+            highlighted: index === root.chosen
             onClicked: root.pick(modelData)
         }
     }
