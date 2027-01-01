@@ -22,7 +22,7 @@ jobs:
             kdbusaddons kguiaddons purpose kirigami-addons kquickimageeditor kdeclarative exiv2 opencv \
             akonadi kcontacts kdepim-runtime kwidgetsaddons kitemviews kitemmodels kservice kcolorscheme kiconthemes kxmlgui qt6-tools \
             imagemagick perl-image-exiftool qqc2-desktop-style breeze breeze-icons kio-extras ffmpeg \
-            xorg-server-xvfb mesa xdotool dbus gdb procps-ng python zlib plasma-integration sqlite openbox wmctrl
+            xorg-server-xvfb mesa xdotool dbus gdb procps-ng python zlib ffmpegthumbs plasma-integration sqlite openbox wmctrl
       - name: Build kirigami-app-components
         run: |
           git clone --depth 1 -b v1.1.1 https://github.com/KDE/kirigami-app-components /tmp/kac

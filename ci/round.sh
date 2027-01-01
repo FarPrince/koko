@@ -21,14 +21,14 @@ for i in 1 2 3 4 5 6; do xdotool click 4; done; sleep 2
 xdotool keydown ctrl; xdotool click 5 click 5 click 5; xdotool keyup ctrl; sleep 3; shot g3-ctrl-wheel
 # open the first picture, show details, drag the panel's edge
 click 250 130 5; xdotool key i; sleep 3; shot d1-details
-xdotool mousemove 895 400; sleep 1; xdotool mousedown 1; for x in 850 780 700 640; do xdotool mousemove $x 400; sleep 0.3; done; xdotool mouseup 1; sleep 2; shot d2-wider
+xdotool mousemove 919 400; sleep 1; xdotool mousedown 1; for x in 880 820 760 700; do xdotool mousemove $x 400; sleep 0.3; done; xdotool mouseup 1; sleep 2; shot d2-wider
 grep -i detailsWidth $HOME/.config/kokorc
 stop a
 # a person with one face, to name from the People page
 sqlite3 $D/faces.sqlite3 "insert into people(id,name) values(1,''); insert into faces(imageUrl,bx,by,bw,bh,embedding,personId) values('$HOME/Pictures/Trips/n00.jpg',0.2,0.2,0.5,0.5,zeroblob(512),1)"; sqlite3 $D/faces.sqlite3 "select * from people; select count(*) from faces"
 echo "127.0.0.1 tile.openstreetmap.org" >> /etc/hosts; rm -rf $HOME/.cache/QtLocation
 start m 15; click 100 175 4; shot c1-collections
-click 670 155 8; shot m1-map-no-local
+click 260 155 8; shot n1-people
 stop m
 ls -l /usr/local/share/koko/world.pmtiles /usr/share/koko/world.pmtiles 2>/dev/null
 start n 15; click 100 175 4; click 670 155 8; shot m2-map-live-off
