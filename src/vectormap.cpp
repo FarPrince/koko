@@ -474,7 +474,7 @@ QImage VectorMap::render(int z, int x, int y, int size)
     for (const Placed &placed : std::as_const(labels)) {
         const bool country = placed.label->kind == "country"_L1;
         QFont font;
-        font.setPixelSize(std::max(9, size / (country ? 34 : 40)));
+        font.setPixelSize(std::max(11, size / (country ? 26 : 30)));
         font.setBold(country);
         const QFontMetricsF metrics(font);
         QRectF box = metrics.boundingRect(placed.label->text);

@@ -28,7 +28,7 @@ stop a
 sqlite3 $D/faces.sqlite3 "insert into people(id,name) values(1,''); insert into faces(imageUrl,bx,by,bw,bh,embedding,personId) values('$HOME/Pictures/Trips/n00.jpg',0.2,0.2,0.5,0.5,zeroblob(512),1)"; sqlite3 $D/faces.sqlite3 "select * from people; select count(*) from faces"
 echo "127.0.0.1 tile.openstreetmap.org" >> /etc/hosts; rm -rf $HOME/.cache/QtLocation
 start m 15; click 100 175 4; shot c1-collections
-click 260 155 8; shot n1-people
+click 260 155 8; click 104 229 3; shot n1-people; xdotool type "Test Person"; xdotool key Return; sleep 3; shot n2-named; sqlite3 $D/faces.sqlite3 "select id, name from people"
 stop m
 ls -l /usr/local/share/koko/world.pmtiles /usr/share/koko/world.pmtiles 2>/dev/null
 start n 15; click 100 175 4; click 670 155 8; shot m2-map-live-off
