@@ -35,6 +35,10 @@ echo "##### map"
 xdotool mousemove 100 175 click 1; sleep 5; echo "MARK collections-shot $(now)"; import -window root $OUT/s2-collections.png
 echo "MARK map $(now)"; xdotool mousemove 670 155 click 1; sleep 12; echo "MARK map-end $(now)"; mem; import -window root $OUT/s3-map.png
 stop
+echo "##### open a picture from outside"
+dbus-run-session -- env QT_QPA_PLATFORM=xcb koko $P/2016/p00001.jpg > /tmp/open.log 2>&1 &
+sleep 15; import -window root $OUT/s4-open.png; pkill -TERM -x koko; sleep 3
+echo "===== open"; grep "qrc:\|TypeError\|Error" /tmp/open.log | sort | uniq -c | head
 for f in scan warm; do echo "===== PERF $f"; grep -h "PERF" /tmp/$f.log | sed 's/^qml: //' | awk '{n[$2]++; s[$2]+=$3; if($3>m[$2])m[$2]=$3} END{for(k in n) printf "%-12s count %d total %d ms max %d ms\n", k, n[k], s[k], m[k]}'; done
 echo "===== warm events"; grep -h PERF /tmp/warm.log | sed 's/^qml: //' | awk '$3>40 || $2=="start"' | head -150
 grep -h "qrc:\|TypeError" /tmp/warm.log | sort | uniq -c | head
