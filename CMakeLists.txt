@@ -106,6 +106,8 @@ set_package_properties(KF6Contacts PROPERTIES
     PURPOSE "Suggest contact names when naming a person"
 )
 
+find_package(ZLIB REQUIRED)
+
 feature_summary(WHAT ALL FATAL_ON_MISSING_REQUIRED_PACKAGES)
 
 qt_policy(SET QTP0001 NEW)

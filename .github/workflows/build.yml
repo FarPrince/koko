@@ -22,17 +22,15 @@ jobs:
             kdbusaddons kguiaddons purpose kirigami-addons kquickimageeditor kdeclarative exiv2 opencv \
             akonadi kcontacts kdepim-runtime kwidgetsaddons kitemviews kitemmodels kservice kcolorscheme kiconthemes kxmlgui qt6-tools \
             imagemagick perl-image-exiftool qqc2-desktop-style breeze breeze-icons kio-extras ffmpeg \
-            xorg-server-xvfb mesa xdotool dbus gdb procps-ng python plasma-integration sqlite openbox wmctrl
+            xorg-server-xvfb mesa xdotool dbus gdb procps-ng python zlib plasma-integration sqlite openbox wmctrl
       - name: Build kirigami-app-components
         run: |
           git clone --depth 1 -b v1.1.1 https://github.com/KDE/kirigami-app-components /tmp/kac
           cmake -S /tmp/kac -B /tmp/kac/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_INSTALL_PREFIX=/usr
           cmake --build /tmp/kac/build && cmake --install /tmp/kac/build
       - uses: actions/checkout@v4
-      - name: Instrument
-        run: python3 -I ci/instrument.py
       - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=ON
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
       - name: Build
         run: cmake --build build
       - name: Install
@@ -40,4 +38,4 @@ jobs:
       - name: Test
         run: cd build && QT_QPA_PLATFORM=offscreen ctest --output-on-failure
       - name: Smoke
-        run: ./ci/perf.sh
+        run: ./ci/round.sh

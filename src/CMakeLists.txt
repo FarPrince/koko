@@ -30,6 +30,9 @@ qt_add_library(koko_static STATIC
     navigationactions.h
     contactnames.h
     contactnames.cpp
+    localmap.h
+    localmap.cpp
+    vectormap.cpp
     devicepixelratiohelper.cpp
     checkerboardimageprovider.cpp
     printerhelper.cpp
@@ -86,6 +89,7 @@ target_link_libraries(koko_static PUBLIC
     KF6::KirigamiActionCollection
     KF6::GuiAddons
     LibExiv2::LibExiv2
+    ZLIB::ZLIB
     KQuickImageEditor
     Qt::Location
     Qt::Network

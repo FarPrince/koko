@@ -6,6 +6,8 @@
 
 #include "picturegrouper.h"
 
+#include "imagestorage.h"
+
 #include <QDate>
 #include <QDateTime>
 #include <QHash>
@@ -155,6 +157,13 @@ QVariantMap PictureGrouper::itemData(int row) const
         map.insert(QString::fromUtf8(it.value()), m_model->data(index, it.key()));
     }
     return map;
+}
+
+void PictureGrouper::learnShape(const QUrl &url, int width, int height)
+{
+    if (ImageStorage::instance()->learnShape(url.toLocalFile(), width, height)) {
+        Q_EMIT shapesChanged();
+    }
 }
 
 QVariantList PictureGrouper::aspects(int first, int count) const

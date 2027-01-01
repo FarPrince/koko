@@ -98,6 +98,9 @@ public:
     // When the picture was taken, if it has been read
     QDateTime captureDate(const QString &path);
     // Width divided by height, or 0 when unknown
+    //! Keeps the shape a picture turned out to have when shown. True if that changes the layout.
+    bool learnShape(const QString &path, int width, int height);
+
     double aspectRatio(const QString &path);
 
     QStringList allImages(int size = -1, int offset = 0);

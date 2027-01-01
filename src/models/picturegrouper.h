@@ -43,7 +43,11 @@ public:
     /*! Width / height of rows [first, first + count), with a guess where unknown. */
     Q_INVOKABLE QVariantList aspects(int first, int count) const;
 
+    //! What a tile turned out to show, so that it gets a tile of that shape
+    Q_INVOKABLE void learnShape(const QUrl &url, int width, int height);
+
 Q_SIGNALS:
+    void shapesChanged();
     void modelChanged();
     void groupsChanged();
 

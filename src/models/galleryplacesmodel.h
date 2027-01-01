@@ -127,9 +127,11 @@ private:
         double latitude = 0;
         double longitude = 0;
         QStringList paths;
+        bool operator==(const Entry &) const = default;
     };
 
     void rebuild();
+    void update(const QList<Entry> &entries);
     void sortEntries(QList<Entry> &entries) const;
 
     bool m_hasOrigin = false;

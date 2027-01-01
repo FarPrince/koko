@@ -752,6 +752,30 @@ double ImageStorage::aspectRatio(const QString &path)
     return m_aspects.value(path);
 }
 
+bool ImageStorage::learnShape(const QString &path, int width, int height)
+{
+    if (width <= 0 || height <= 0) {
+        return false;
+    }
+    const double seen = double(width) / height;
+    const double known = aspectRatio(path);
+    // Previews are rounded to whole pixels
+    if (known > 0 && qAbs(seen / known - 1) < 0.04) {
+        return false;
+    }
+    m_aspects.insert(path, seen);
+    // Only for pictures already read, whose row says so
+    QSqlQuery query;
+    query.prepare(QStringLiteral("UPDATE sizes SET width = ?, height = ? WHERE url = ?"));
+    query.addBindValue(width);
+    query.addBindValue(height);
+    query.addBindValue(path);
+    if (!query.exec()) {
+        qDebug() << "size update" << query.lastError();
+    }
+    return true;
+}
+
 QStringList ImageStorage::allImages(int size, int offset)
 {
     QSqlQuery query;

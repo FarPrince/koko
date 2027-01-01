@@ -144,6 +144,18 @@ Kirigami.ScrollablePage {
                     font.italic: delegate.name.length === 0
                     color: delegate.name.length === 0 ? Kirigami.Theme.disabledTextColor : Kirigami.Theme.textColor
                     elide: Text.ElideRight
+                    font.underline: nameArea.containsMouse
+
+                    // The name, or "Add name", is where to type it. The picture opens the person.
+                    MouseArea {
+                        id: nameArea
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: Math.min(parent.width, parent.contentWidth + Kirigami.Units.largeSpacing * 2)
+                        height: parent.height
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.openRename(delegate.personId, delegate.name)
+                    }
                 }
                 Controls.Label {
                     Layout.fillWidth: true

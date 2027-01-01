@@ -1343,7 +1343,7 @@ Kirigami.Page {
             id: infoSidebarLoader
 
             height: parent.height
-            width: Math.min(Kirigami.Units.gridUnit * 20, root.width / 2)
+            width: Math.round(Math.max(Kirigami.Units.gridUnit * 14, Math.min(Koko.Config.detailsWidth || Kirigami.Units.gridUnit * 20, root.width * 0.6)))
 
             active: visible
             sourceComponent: InfoSidebar {
@@ -1352,6 +1352,40 @@ Kirigami.Page {
                 anchors.fill: parent
                 onMapRequested: (latitude, longitude) => root.showOnMap(latitude, longitude)
             }
+        }
+    }
+
+    // Drag the edge between the picture and the details to resize them
+    MouseArea {
+        property real startX
+        property int startWidth
+
+        anchors {
+            top: infoSideBar.top
+            bottom: infoSideBar.bottom
+            horizontalCenter: infoSideBar.left
+        }
+        width: Kirigami.Units.largeSpacing * 2
+        z: infoSideBar.z + 1
+        visible: infoSideBar.shouldShow
+        cursorShape: Qt.SizeHorCursor
+        preventStealing: true
+
+        onPressed: mouse => {
+            startX = mapToItem(root, mouse.x, mouse.y).x;
+            startWidth = infoSidebarLoader.width;
+        }
+        onPositionChanged: mouse => {
+            if (pressed) {
+                const width = startWidth + startX - mapToItem(root, mouse.x, mouse.y).x;
+                Koko.Config.detailsWidth = Math.round(Math.max(Kirigami.Units.gridUnit * 14, Math.min(width, root.width * 0.6)));
+            }
+        }
+        onReleased: Koko.Config.save()
+        // Back to the standard width
+        onDoubleClicked: {
+            Koko.Config.detailsWidth = 0;
+            Koko.Config.save();
         }
     }
 

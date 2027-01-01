@@ -5,6 +5,7 @@
  */
 
 #include <QIcon>
+#include <QThread>
 
 #include "thumbnailmanager.h"
 
@@ -19,7 +20,7 @@ static constexpr int s_cacheKiB = 256 * 1024;
 // population) or that might be reduced in priority. Currently, it is set
 // to the number of kioworkers that are going to chew away at preview
 // generation, which is a comfortable value.
-static constexpr int s_previewJobLimit = 5;
+static const int s_previewJobLimit = qBound(5, QThread::idealThreadCount(), 12);
 
 ThumbnailManager *ThumbnailManager::instance()
 {
@@ -203,6 +204,8 @@ void ThumbnailManager::finishJob(KIO::PreviewJob *job, std::optional<QImage> ima
     if (!image) {
         // Use file icon when preview generation fails
         image = QIcon::fromTheme(jobEntry.cacheKey.fileItem.iconName()).pixmap(jobEntry.cacheKey.thumbnailSize).toImage();
+        // Marked, so its square shape is not taken for the file's
+        image->setText(QStringLiteral("icon"), QStringLiteral("1"));
     }
 
     m_thumbnailCache.insert(jobEntry.cacheKey, new QImage(*image), qMax<qsizetype>(1, image->sizeInBytes() / 1024));

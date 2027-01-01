@@ -40,6 +40,7 @@ BuildRequires:  cmake(KF6KirigamiAppComponents)
 BuildRequires:  cmake(KQuickImageEditor)
 BuildRequires:  cmake(exiv2)
 BuildRequires:  opencv-devel
+BuildRequires:  zlib-devel
 BuildRequires:  cmake(KPim6Akonadi)
 BuildRequires:  cmake(KF6Contacts)
 BuildRequires:  libxcb-devel

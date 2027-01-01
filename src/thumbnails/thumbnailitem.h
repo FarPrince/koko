@@ -21,6 +21,8 @@ class ThumbnailItem : public QQuickPaintedItem
     // Show the whole thumbnail, never cropped
     Q_PROPERTY(bool fit MEMBER m_fit NOTIFY fitChanged)
     Q_PROPERTY(bool thumbnailReady READ thumbnailReady NOTIFY thumbnailReadyChanged)
+    // Pixels of the preview, empty until there is one and for a file that only has an icon
+    Q_PROPERTY(QSize previewSize READ previewSize NOTIFY previewSizeChanged)
 
 public:
     explicit ThumbnailItem(QQuickItem *parent = nullptr);
@@ -33,6 +35,7 @@ public:
     void setPriority(int priority);
 
     bool thumbnailReady() const;
+    QSize previewSize() const;
     void setThumbnail(const QImage &image, const QUrl &url);
 
     void paint(QPainter *painter) override;
@@ -42,6 +45,7 @@ Q_SIGNALS:
     void fileItemChanged();
     void priorityChanged();
     void thumbnailReadyChanged();
+    void previewSizeChanged();
 
 protected:
     void geometryChange(const QRectF &newGeometry, const QRectF &oldGeometry) override;
