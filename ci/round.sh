@@ -31,8 +31,11 @@ start m 15; click 100 175 4; shot c1-collections
 click 670 155 8; shot m1-map-no-local
 stop m
 python3 -I ci/round.py map
-start n 15; click 100 175 4; click 670 155 8; shot m2-map-local
+python3 -I ci/serve.py /tmp/www 2>/tmp/serve.log & SERVER=$!
+export GALLERY_MAP_BUILDS=http://127.0.0.1:8765/
+start n 15; click 100 175 4; click 670 155 8; click 1180 22 6; shot m2-map-downloaded
 click 822 111 2; click 822 111 5; shot m3-map-local-out
 stop n
+kill $SERVER; cat /tmp/serve.log; ls -l $D/world.pmtiles
 cat $HOME/.config/kokorc | head -20
 echo "=====SHOTS"; for f in $OUT/*.png; do echo "=====IMG $(basename $f .png)"; magick "$f" -crop 1280x800+0+0 -resize 800x -quality 55 jpg:- | base64; echo "=====END"; done

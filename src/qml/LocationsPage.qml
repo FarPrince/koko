@@ -45,7 +45,7 @@ Kirigami.Page {
             visible: !Koko.LocalMap.available && !Koko.LocalMap.downloading
             icon.name: "download-symbolic"
             text: i18nc("@action:button", "Download offline map")
-            tooltip: i18nc("@info:tooltip", "A world map with borders, main roads and city names, drawn when there is no connection or while the online map loads")
+            tooltip: i18nc("@info:tooltip", "Downloads a world map with borders, main roads and city names from Protomaps and keeps it on this computer")
             onTriggered: Koko.LocalMap.download()
         },
         Kirigami.Action {

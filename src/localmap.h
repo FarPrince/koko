@@ -9,8 +9,12 @@
 #include <QPointer>
 #include <QQuickImageProvider>
 #include <QSaveFile>
+#include <QUrl>
 #include <QtQml/qqmlregistration.h>
 
+#include "vectormap.h"
+
+#include <functional>
 #include <memory>
 
 class QNetworkAccessManager;
@@ -53,7 +57,24 @@ Q_SIGNALS:
     void downloadChanged();
 
 private:
+    // The steps of a download, each starting the next
+    void findBuild(int daysAgo);
+    void readStart();
+    void readDirectory(quint64 offset, quint64 length);
+    void nextDirectory();
+    void readTiles();
+    //! Fetches these bytes of the build, and nothing else: a server that would send the whole
+    //! file, over 100 GB, is cut off
+    void fetch(quint64 offset, quint64 length, std::function<void(const QByteArray &)> done);
+    void finish(const QString &error);
+
     QNetworkAccessManager *m_network = nullptr;
+    QUrl m_build;
+    VectorMap::Header m_header;
+    QList<VectorMap::Entry> m_entries;
+    QList<VectorMap::Entry> m_directories; // still to be read
+    bool m_busy = false;
+    quint64 m_total = 1; // bytes of tiles, for the progress
     QPointer<QNetworkReply> m_reply;
     std::unique_ptr<QSaveFile> m_file;
     qreal m_progress = 0;

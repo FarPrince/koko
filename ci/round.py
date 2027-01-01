@@ -34,15 +34,26 @@ tile = (layer("earth", [("earth", 3, [(300, 300), (3800, 500), (3500, 3700), (50
         + layer("roads", [("highway", 2, [(600, 600), (3400, 3200)], {"kind": "highway"})])
         + layer("places", [("c", 1, [(2000, 900)], {"kind": "country", "name": "Testland"}), ("l", 1, [(1100, 3000)], {"kind": "locality", "name": "Sampleton"})]))
 data = gzip.compress(tile)
-# One tile stands for every tile of zoom 0 to 5
-count = sum(4 ** z for z in range(6))
-root = gzip.compress(varint(1) + varint(0) + varint(count) + varint(len(data)) + varint(1))
+# One tile stands for every tile of zoom 0 to 7, listed in a further directory as in real archives
+def directory(entries):
+    out = varint(len(entries)); last = 0
+    for e in entries: out += varint(e[0] - last); last = e[0]
+    for e in entries: out += varint(e[1])
+    for e in entries: out += varint(e[2])
+    for e in entries: out += varint(e[3] + 1)
+    return gzip.compress(out)
+count = sum(4 ** z for z in range(8))
+leaf = directory([(0, count, len(data), 0)])
+root = directory([(0, 0, len(leaf), 0)])
 header = bytearray(127); header[0:7] = b"PMTiles"; header[7] = 3
-struct.pack_into("<8Q", header, 8, 127, len(root), 127 + len(root), 0, 127 + len(root), 0, 127 + len(root), len(data))
-header[96] = 1; header[97] = 2; header[98] = 2; header[99] = 1; header[101] = 5
+struct.pack_into("<8Q", header, 8, 127, len(root), 127 + len(root), 0, 127 + len(root), len(leaf), 127 + len(root) + len(leaf), len(data))
+header[96] = 1; header[97] = 2; header[98] = 2; header[99] = 1; header[101] = 7
 os.makedirs(D, exist_ok=True)
 if sys.argv[1] == "map":
-    open(os.path.join(D, "world.pmtiles"), "wb").write(bytes(header) + root + data)
+    import datetime
+    day = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=2)).strftime("%Y%m%d")
+    os.makedirs("/tmp/www", exist_ok=True)
+    open("/tmp/www/%s.pmtiles" % day, "wb").write(bytes(header) + root + leaf + data)
     sys.exit()
 os.makedirs(P + "/Trips", exist_ok=True)
 for i in range(24):

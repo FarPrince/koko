@@ -149,20 +149,92 @@ VectorMap::VectorMap(const QString &file)
     if (!m_file.open(QIODevice::ReadOnly)) {
         return;
     }
-    const QByteArray header = m_file.read(127);
-    if (header.size() < 127 || !header.startsWith("PMTiles") || header.at(7) != 3) {
+    Header header;
+    if (!readHeader(m_file.read(127), header)) {
         return;
     }
-    const auto number = [&header](int at) {
-        return qFromLittleEndian<quint64>(header.constData() + at);
+    m_leafOffset = header.leafOffset;
+    m_dataOffset = header.dataOffset;
+    m_gzipDirectories = header.gzipDirectories;
+    m_gzipTiles = header.tileCompression == 2;
+    m_maxZoom = header.maxZoom;
+    m_root = directory(read(header.rootOffset, header.rootLength), m_gzipDirectories);
+    m_valid = !m_root.isEmpty();
+}
+
+bool VectorMap::readHeader(const QByteArray &bytes, Header &header)
+{
+    // Version 3, with directories and tiles either plain or gzipped
+    if (bytes.size() < 127 || !bytes.startsWith("PMTiles") || bytes.at(7) != 3 || uchar(bytes.at(97)) > 2 || uchar(bytes.at(98)) > 2) {
+        return false;
+    }
+    const auto number = [&bytes](int at) {
+        return qFromLittleEndian<quint64>(bytes.constData() + at);
     };
-    m_leafOffset = number(40);
-    m_dataOffset = number(56);
-    m_gzipDirectories = header.at(97) == 2;
-    m_gzipTiles = header.at(98) == 2;
-    m_maxZoom = std::min<int>(uchar(header.at(101)), 14);
-    m_root = directory(read(number(8), number(16)));
-    m_valid = !m_root.isEmpty() && uchar(header.at(97)) <= 2 && uchar(header.at(98)) <= 2;
+    header.rootOffset = number(8);
+    header.rootLength = number(16);
+    header.leafOffset = number(40);
+    header.dataOffset = number(56);
+    header.gzipDirectories = bytes.at(97) == 2;
+    header.tileCompression = bytes.at(98);
+    header.tileType = bytes.at(99);
+    header.maxZoom = std::min<int>(uchar(bytes.at(101)), 14);
+    return true;
+}
+
+quint64 VectorMap::tilesUpTo(int zoom)
+{
+    quint64 count = 0;
+    for (int z = 0; z <= zoom; ++z) {
+        count += quint64(1) << (2 * z);
+    }
+    return count;
+}
+
+QByteArray VectorMap::archiveStart(const Header &source, const QList<Entry> &entries, int maxZoom, quint64 dataLength)
+{
+    QByteArray root;
+    const auto varint = [&root](quint64 value) {
+        while (value >= 0x80) {
+            root += char(value | 0x80);
+            value >>= 7;
+        }
+        root += char(value);
+    };
+    varint(entries.size());
+    quint64 id = 0;
+    for (const Entry &entry : entries) {
+        varint(entry.id - id);
+        id = entry.id;
+    }
+    for (const Entry &entry : entries) {
+        varint(entry.run);
+    }
+    for (const Entry &entry : entries) {
+        varint(entry.length);
+    }
+    for (const Entry &entry : entries) {
+        varint(entry.offset + 1);
+    }
+
+    QByteArray header(127, '\0');
+    std::memcpy(header.data(), "PMTiles", 7);
+    header[7] = 3;
+    const auto number = [&header](int at, quint64 value) {
+        qToLittleEndian<quint64>(value, header.data() + at);
+    };
+    const quint64 dataOffset = 127 + root.size();
+    number(8, 127);
+    number(16, root.size());
+    number(24, dataOffset); // no metadata
+    number(40, dataOffset); // no further directories
+    number(56, dataOffset);
+    number(64, dataLength);
+    header[97] = 1;
+    header[98] = source.tileCompression;
+    header[99] = source.tileType;
+    header[101] = char(maxZoom);
+    return header + root;
 }
 
 bool VectorMap::isValid() const
@@ -178,9 +250,9 @@ QByteArray VectorMap::read(quint64 offset, quint64 length)
     return m_file.read(qint64(length));
 }
 
-QList<VectorMap::Entry> VectorMap::directory(const QByteArray &packed) const
+QList<VectorMap::Entry> VectorMap::directory(const QByteArray &bytes, bool gzipped)
 {
-    const QByteArray data = m_gzipDirectories ? gunzip(packed) : packed;
+    const QByteArray data = gzipped ? gunzip(bytes) : bytes;
     Reader in{QByteArrayView(data)};
     const quint64 count = in.varint();
     // Each entry takes at least four bytes
@@ -219,7 +291,7 @@ QByteArray VectorMap::tileData(int z, int x, int y)
         }
         const Entry entry = *(after - 1);
         if (entry.run == 0) { // a further directory
-            entries = directory(read(m_leafOffset + entry.offset, entry.length));
+            entries = directory(read(m_leafOffset + entry.offset, entry.length), m_gzipDirectories);
             continue;
         }
         if (id >= entry.id + entry.run) {

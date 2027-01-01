@@ -5,7 +5,7 @@
 
 Name:           koko-gallery
 Version:        26.12.0
-Release:        8%{?dist}
+Release:        9%{?dist}
 Summary:        Samsung-style photo gallery based on KDE Koko
 License:        LGPL-2.1-or-later AND LGPL-2.0-or-later AND (GPL-2.0-only OR GPL-3.0-only) AND BSD-2-Clause AND CC-BY-4.0 AND CC0-1.0
 URL:            https://github.com/FarPrince/koko
@@ -94,6 +94,14 @@ install -Dm644 icons/koko-gallery.svg %{buildroot}%{_datadir}/icons/hicolor/scal
 %{_datadir}/icons/hicolor/scalable/apps/koko-gallery.svg
 
 %changelog
+* Fri Jan 01 2027 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-9
+- The details panel can be resized
+- Map pins stay in place while pictures load
+- Wheel and touchpad scrolling as in other KDE programs
+- Tiles take the shape of each picture and video
+- People can be named from the People page
+- An offline world map can be downloaded from Protomaps
+
 * Thu Dec 31 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-8
 - Names from your contacts are suggested when naming a person
 - Faster start and library scanning
