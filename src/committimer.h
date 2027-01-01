@@ -16,10 +16,15 @@ class CommitTimer : public QObject
 {
     Q_OBJECT
 public:
+    static constexpr int s_firstCommit = 3000;
+    static constexpr int s_longestCommit = 24000;
+
     explicit CommitTimer(QObject *parent = nullptr);
 
 public slots:
     void start();
+    //! How long to gather changes before the next timeout
+    void setInterval(int msec);
 
 signals:
     void timeout();

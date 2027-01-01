@@ -95,6 +95,7 @@ install -Dm644 icons/koko-gallery.svg %{buildroot}%{_datadir}/icons/hicolor/scal
 %changelog
 * Thu Dec 31 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-8
 - Names from your contacts are suggested when naming a person
+- Faster start and library scanning
 
 * Thu Dec 31 2026 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-7
 - A built-in world map shows under the map tiles while they load

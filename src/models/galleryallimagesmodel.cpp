@@ -63,6 +63,10 @@ QVariant GalleryAllImagesModel::data(const QModelIndex &index, int role) const
         return entry.place;
     case FavoriteRole:
         return entry.favorite;
+    case ItemTypeRole:
+        // Every one is a picture or a video. Asking the file item would look at the disk, once
+        // for each of them when the list is sorted.
+        return ItemType::Media;
     case IsVideoRole:
         return entry.fileItem.mimetype().startsWith(QLatin1String("video/"));
     case DurationTextRole:
