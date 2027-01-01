@@ -353,6 +353,52 @@ int GalleryPlacesModel::rowCount(const QModelIndex &parent) const
     return parent.isValid() ? 0 : m_entries.size();
 }
 
+// A reset would throw every pin off the map and make it again, thumbnails and all. Pins that
+// are still there stay, and only the difference is drawn.
+void GalleryPlacesModel::update(const QList<Entry> &entries)
+{
+    if (m_grouping == Places) {
+        const bool same = std::equal(m_entries.cbegin(), m_entries.cend(), entries.cbegin(), entries.cend());
+        if (!same) {
+            beginResetModel();
+            m_entries = entries;
+            endResetModel();
+        }
+        return;
+    }
+
+    // A pin is known by the picture it shows
+    QHash<QString, qsizetype> wanted;
+    for (qsizetype i = 0; i < entries.size(); ++i) {
+        wanted.insert(entries.at(i).paths.first(), i);
+    }
+    for (int row = m_entries.size() - 1; row >= 0; --row) {
+        const auto it = wanted.constFind(m_entries.at(row).paths.first());
+        if (it == wanted.constEnd()) {
+            beginRemoveRows({}, row, row);
+            m_entries.removeAt(row);
+            endRemoveRows();
+            continue;
+        }
+        const Entry &entry = entries.at(it.value());
+        if (!(m_entries.at(row) == entry)) {
+            m_entries[row] = entry;
+            Q_EMIT dataChanged(index(row), index(row), {NameRole, LatitudeRole, LongitudeRole, CountRole, UrlsRole});
+        }
+        wanted.erase(it);
+    }
+    if (wanted.isEmpty()) {
+        return;
+    }
+    QList<qsizetype> added = wanted.values();
+    std::sort(added.begin(), added.end());
+    beginInsertRows({}, m_entries.size(), m_entries.size() + added.size() - 1);
+    for (const qsizetype i : std::as_const(added)) {
+        m_entries << entries.at(i);
+    }
+    endInsertRows();
+}
+
 void GalleryPlacesModel::rebuild()
 {
     struct Accum {
@@ -410,10 +456,7 @@ void GalleryPlacesModel::rebuild()
     }
 
     sortEntries(entries);
-
-    beginResetModel();
-    m_entries = entries;
-    endResetModel();
+    update(entries);
     Q_EMIT photoCountChanged();
 }
 

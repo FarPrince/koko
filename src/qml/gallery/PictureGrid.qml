@@ -51,6 +51,10 @@ Item {
         selectedUrls = [];
     }
 
+    function zoomBy(angleDelta) {
+        root.tileSize = Math.max(root.minTileSize, Math.min(root.maxTileSize, root.tileSize + angleDelta / 8));
+    }
+
     function toggleSelected(url) {
         const s = selectedUrls.slice();
         const i = s.indexOf(url.toString());
@@ -102,6 +106,20 @@ Item {
         id: grouper
         model: root.model
         onGroupsChanged: root.reload()
+        onShapesChanged: reshape.restart()
+    }
+
+    // Tiles take their real shape once shown, but not while the view is moving
+    Timer {
+        id: reshape
+        interval: 700
+        onTriggered: {
+            if (grid.moving || scrollBar.pressed || wheel.active) {
+                restart();
+            } else {
+                root.reload();
+            }
+        }
     }
 
     Component.onCompleted: reload()
@@ -202,6 +220,23 @@ Item {
 
         Controls.ScrollBar.vertical: scrollBar
 
+        // Wheel notches and touchpad movement as in other KDE programs, not a phone-like flick
+        Kirigami.WheelHandler {
+            id: wheel
+            property bool active: false
+            target: grid
+            // Ctrl + wheel zooms, below
+            pageScrollModifiers: Qt.ShiftModifier
+            onWheel: event => {
+                if (event.modifiers & Qt.ControlModifier) {
+                    event.accepted = true;
+                    root.zoomBy(event.angleDelta.y);
+                } else {
+                    dateBubbleTimer.restart();
+                }
+            }
+        }
+
         // Anything that moves the view while the user is at it shows the date
         onMovingChanged: if (!moving) {
             dateBubbleTimer.restart();
@@ -267,16 +302,24 @@ Item {
                     Rectangle { // square corners, no radius
                         anchors.fill: parent
                         color: Kirigami.Theme.alternateBackgroundColor
+                        // Only while there is nothing to show yet
+                        visible: picture.status !== Image.Ready && !thumbnail.thumbnailReady
                     }
 
                     // Pictures fill their tile; the thumbnail stays underneath for videos and for
                     // formats Image cannot read
                     KokoThumbnails.ThumbnailItem {
+                        id: thumbnail
                         anchors.fill: parent
                         visible: picture.status !== Image.Ready
                         fileItem: tile.info.fileItem
                         fit: true
                         priority: tile.row
+                        onPreviewSizeChanged: {
+                            if (visible && previewSize.width > 0) {
+                                grouper.learnShape(tile.info.url, previewSize.width, previewSize.height);
+                            }
+                        }
                         opacity: tile.selected ? 0.65 : 1
                     }
 
@@ -288,6 +331,11 @@ Item {
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
                         autoTransform: true
+                        onStatusChanged: {
+                            if (status === Image.Ready) {
+                                grouper.learnShape(tile.info.url, implicitWidth, implicitHeight);
+                            }
+                        }
                         opacity: tile.selected ? 0.65 : 1
                     }
 
@@ -452,13 +500,6 @@ Item {
     }
 
     // Ctrl + wheel zoom
-    WheelHandler {
-        acceptedModifiers: Qt.ControlModifier
-        onWheel: event => {
-            root.tileSize = Math.max(root.minTileSize, Math.min(root.maxTileSize, root.tileSize - event.angleDelta.y / 8));
-        }
-    }
-
     // Size / zoom control
     Rectangle {
         id: zoomControl

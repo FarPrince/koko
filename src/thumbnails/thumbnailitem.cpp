@@ -92,6 +92,12 @@ void ThumbnailItem::setThumbnail(const QImage &image, const QUrl &url)
         m_thumbnailReady = !m_image.isNull();
         Q_EMIT thumbnailReadyChanged();
     }
+    Q_EMIT previewSizeChanged();
+}
+
+QSize ThumbnailItem::previewSize() const
+{
+    return m_image.text(QStringLiteral("icon")).isEmpty() ? m_image.size() : QSize();
 }
 
 void ThumbnailItem::paint(QPainter *painter)
