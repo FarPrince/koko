@@ -30,12 +30,14 @@ echo "127.0.0.1 tile.openstreetmap.org" >> /etc/hosts; rm -rf $HOME/.cache/QtLoc
 start m 15; click 100 175 4; shot c1-collections
 click 670 155 8; shot m1-map-no-local
 stop m
-python3 -I ci/round.py map
-python3 -I ci/serve.py /tmp/www 2>/tmp/serve.log & SERVER=$!
-export GALLERY_MAP_BUILDS=http://127.0.0.1:8765/
-start n 15; click 100 175 4; click 670 155 8; click 1180 22 6; shot m2-map-downloaded
+ls -l /usr/local/share/koko/world.pmtiles /usr/share/koko/world.pmtiles 2>/dev/null
+start n 15; click 100 175 4; click 670 155 8; shot m2-map-live-off
 click 822 111 2; click 822 111 5; shot m3-map-local-out
+for i in 1 2 3 4; do click 822 70 1; done; xdotool mousemove 400 400; sleep 5; shot m4-map-local-in
 stop n
-kill $SERVER; cat /tmp/serve.log; ls -l $D/world.pmtiles
+sed -i '/tile.openstreetmap.org/d' /etc/hosts 2>/dev/null || { grep -v tile.openstreetmap /etc/hosts > /tmp/h; cat /tmp/h > /etc/hosts; }
+rm -rf $HOME/.cache/QtLocation
+start o 15; click 100 175 4; click 670 155 10; shot m5-map-live-on
+stop o
 cat $HOME/.config/kokorc | head -20
 echo "=====SHOTS"; for f in $OUT/*.png; do echo "=====IMG $(basename $f .png)"; magick "$f" -crop 1280x800+0+0 -resize 800x -quality 55 jpg:- | base64; echo "=====END"; done

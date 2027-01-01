@@ -53,6 +53,10 @@ qt_add_library(koko_static STATIC
     faces/facemodels.cpp
 )
 
+# The offline map, installed with the app
+target_compile_definitions(koko_static PRIVATE KOKO_WORLD_MAP="${KDE_INSTALL_FULL_DATADIR}/koko/world.pmtiles")
+install(FILES ${CMAKE_SOURCE_DIR}/data/world.pmtiles DESTINATION ${KDE_INSTALL_DATADIR}/koko)
+
 # The generated QML type registrations include these headers by file name
 target_include_directories(koko_static PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/faces)
 
@@ -173,8 +177,6 @@ ecm_target_qml_sources(koko_static SOURCES
     qml/Settings/GeneralConfigPage.qml
 )
 
-set_source_files_properties(qml/worldmap.jpg PROPERTIES QT_RESOURCE_ALIAS worldmap.jpg)
-qt_target_qml_sources(koko_static RESOURCES qml/worldmap.jpg)
 
 if(ANDROID)
     target_link_libraries(koko_static PUBLIC Qt::AndroidExtras)

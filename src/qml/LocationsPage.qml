@@ -42,19 +42,6 @@ Kirigami.Page {
 
     actions: [
         Kirigami.Action {
-            visible: !Koko.LocalMap.available && !Koko.LocalMap.downloading
-            icon.name: "download-symbolic"
-            text: i18nc("@action:button", "Download offline map")
-            tooltip: i18nc("@info:tooltip", "Downloads a world map with borders, main roads and city names from Protomaps and keeps it on this computer")
-            onTriggered: Koko.LocalMap.download()
-        },
-        Kirigami.Action {
-            visible: Koko.LocalMap.downloading
-            icon.name: "dialog-cancel"
-            text: i18nc("@action:button %1 is a percentage", "Downloading map: %1% (cancel)", Math.round(Koko.LocalMap.progress * 100))
-            onTriggered: Koko.LocalMap.cancel()
-        },
-        Kirigami.Action {
             visible: page.hasSelection
             icon.name: "go-previous-symbolic"
             text: i18nc("@action:button", "All places")
@@ -301,7 +288,7 @@ Kirigami.Page {
             Controls.Label {
                 anchors { right: parent.right; bottom: parent.bottom }
                 padding: Kirigami.Units.smallSpacing
-                text: "© OpenStreetMap contributors"
+                text: "© OpenStreetMap contributors · Protomaps"
                 font: Kirigami.Theme.smallFont
                 color: "black"
                 background: Rectangle {
@@ -331,13 +318,6 @@ Kirigami.Page {
                     Controls.ToolTip.text: i18nc("@info:tooltip", "Show all pictures")
                     Controls.ToolTip.visible: hovered
                 }
-            }
-
-            Kirigami.InlineMessage {
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Kirigami.Units.largeSpacing }
-                visible: Koko.LocalMap.error.length > 0
-                type: Kirigami.MessageType.Error
-                text: Koko.LocalMap.error
             }
 
             Controls.BusyIndicator {

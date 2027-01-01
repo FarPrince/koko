@@ -149,92 +149,20 @@ VectorMap::VectorMap(const QString &file)
     if (!m_file.open(QIODevice::ReadOnly)) {
         return;
     }
-    Header header;
-    if (!readHeader(m_file.read(127), header)) {
+    const QByteArray header = m_file.read(127);
+    if (header.size() < 127 || !header.startsWith("PMTiles") || header.at(7) != 3) {
         return;
     }
-    m_leafOffset = header.leafOffset;
-    m_dataOffset = header.dataOffset;
-    m_gzipDirectories = header.gzipDirectories;
-    m_gzipTiles = header.tileCompression == 2;
-    m_maxZoom = header.maxZoom;
-    m_root = directory(read(header.rootOffset, header.rootLength), m_gzipDirectories);
-    m_valid = !m_root.isEmpty();
-}
-
-bool VectorMap::readHeader(const QByteArray &bytes, Header &header)
-{
-    // Version 3, with directories and tiles either plain or gzipped
-    if (bytes.size() < 127 || !bytes.startsWith("PMTiles") || bytes.at(7) != 3 || uchar(bytes.at(97)) > 2 || uchar(bytes.at(98)) > 2) {
-        return false;
-    }
-    const auto number = [&bytes](int at) {
-        return qFromLittleEndian<quint64>(bytes.constData() + at);
+    const auto number = [&header](int at) {
+        return qFromLittleEndian<quint64>(header.constData() + at);
     };
-    header.rootOffset = number(8);
-    header.rootLength = number(16);
-    header.leafOffset = number(40);
-    header.dataOffset = number(56);
-    header.gzipDirectories = bytes.at(97) == 2;
-    header.tileCompression = bytes.at(98);
-    header.tileType = bytes.at(99);
-    header.maxZoom = std::min<int>(uchar(bytes.at(101)), 14);
-    return true;
-}
-
-quint64 VectorMap::tilesUpTo(int zoom)
-{
-    quint64 count = 0;
-    for (int z = 0; z <= zoom; ++z) {
-        count += quint64(1) << (2 * z);
-    }
-    return count;
-}
-
-QByteArray VectorMap::archiveStart(const Header &source, const QList<Entry> &entries, int maxZoom, quint64 dataLength)
-{
-    QByteArray root;
-    const auto varint = [&root](quint64 value) {
-        while (value >= 0x80) {
-            root += char(value | 0x80);
-            value >>= 7;
-        }
-        root += char(value);
-    };
-    varint(entries.size());
-    quint64 id = 0;
-    for (const Entry &entry : entries) {
-        varint(entry.id - id);
-        id = entry.id;
-    }
-    for (const Entry &entry : entries) {
-        varint(entry.run);
-    }
-    for (const Entry &entry : entries) {
-        varint(entry.length);
-    }
-    for (const Entry &entry : entries) {
-        varint(entry.offset + 1);
-    }
-
-    QByteArray header(127, '\0');
-    std::memcpy(header.data(), "PMTiles", 7);
-    header[7] = 3;
-    const auto number = [&header](int at, quint64 value) {
-        qToLittleEndian<quint64>(value, header.data() + at);
-    };
-    const quint64 dataOffset = 127 + root.size();
-    number(8, 127);
-    number(16, root.size());
-    number(24, dataOffset); // no metadata
-    number(40, dataOffset); // no further directories
-    number(56, dataOffset);
-    number(64, dataLength);
-    header[97] = 1;
-    header[98] = source.tileCompression;
-    header[99] = source.tileType;
-    header[101] = char(maxZoom);
-    return header + root;
+    m_leafOffset = number(40);
+    m_dataOffset = number(56);
+    m_gzipDirectories = header.at(97) == 2;
+    m_gzipTiles = header.at(98) == 2;
+    m_maxZoom = std::min<int>(uchar(header.at(101)), 14);
+    m_root = directory(read(number(8), number(16)));
+    m_valid = !m_root.isEmpty() && uchar(header.at(97)) <= 2 && uchar(header.at(98)) <= 2;
 }
 
 bool VectorMap::isValid() const
@@ -250,9 +178,9 @@ QByteArray VectorMap::read(quint64 offset, quint64 length)
     return m_file.read(qint64(length));
 }
 
-QList<VectorMap::Entry> VectorMap::directory(const QByteArray &bytes, bool gzipped)
+QList<VectorMap::Entry> VectorMap::directory(const QByteArray &packed) const
 {
-    const QByteArray data = gzipped ? gunzip(bytes) : bytes;
+    const QByteArray data = m_gzipDirectories ? gunzip(packed) : packed;
     Reader in{QByteArrayView(data)};
     const quint64 count = in.varint();
     // Each entry takes at least four bytes
@@ -291,7 +219,7 @@ QByteArray VectorMap::tileData(int z, int x, int y)
         }
         const Entry entry = *(after - 1);
         if (entry.run == 0) { // a further directory
-            entries = directory(read(m_leafOffset + entry.offset, entry.length), m_gzipDirectories);
+            entries = directory(read(m_leafOffset + entry.offset, entry.length));
             continue;
         }
         if (id >= entry.id + entry.run) {
@@ -459,7 +387,7 @@ QImage VectorMap::render(int z, int x, int y, int size)
     }
 
     QImage image(size, size, QImage::Format_RGB32);
-    image.fill(QColor(0xaad3df)); // sea
+    image.fill(QColor(0x31353f)); // sea, in the colours of the Protomaps dark style
     QPainter painter(&image);
     painter.setRenderHint(QPainter::Antialiasing);
 
@@ -476,30 +404,30 @@ QImage VectorMap::render(int z, int x, int y, int size)
         };
         switch (shape.kind) {
         case Shape::Land:
-            painter.fillPath(shape.path, QColor(0xf2efe9));
+            painter.fillPath(shape.path, QColor(0x1f1f1f));
             // Hides the hairline between neighbouring polygons
-            line(0xf2efe9, 1);
+            line(0x1f1f1f, 1);
             break;
         case Shape::Green:
-            painter.fillPath(shape.path, QColor(0xd3e8c3));
+            painter.fillPath(shape.path, QColor(0x1c2421));
             break;
         case Shape::Water:
-            painter.fillPath(shape.path, QColor(0xaad3df));
+            painter.fillPath(shape.path, QColor(0x31353f));
             break;
         case Shape::River:
-            line(0xaad3df, 1.5);
+            line(0x31353f, 1.5);
             break;
         case Shape::Border:
-            line(0x8d7f9e, 2);
+            line(0x5b6374, 2);
             break;
         case Shape::RegionBorder:
-            line(0xbdb3c8, 1, Qt::DashLine);
+            line(0x454b59, 1, Qt::DashLine);
             break;
         case Shape::Highway:
-            line(0xe8958f, 2.5);
+            line(0x474747, 2.5);
             break;
         case Shape::Road:
-            line(0xf0c078, 1.5);
+            line(0x3d3d3d, 1.5);
             break;
         }
     }
@@ -562,8 +490,8 @@ QImage VectorMap::render(int z, int x, int y, int size)
         }
         QPainterPath text;
         text.addText(QPointF(box.left(), box.top() + metrics.ascent()), font, placed.label->text);
-        painter.strokePath(text, QPen(Qt::white, 3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-        painter.fillPath(text, QColor(country ? 0x4a3f5c : 0x333333));
+        painter.strokePath(text, QPen(QColor(0x212121), 3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        painter.fillPath(text, QColor(country ? 0x8a8f9c : 0x7a7a7a));
     }
     return image;
 }

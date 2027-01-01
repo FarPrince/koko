@@ -30,36 +30,13 @@ public:
     //! archive holds are drawn from its deepest tiles. Empty if the archive cannot be read.
     QImage render(int z, int x, int y, int size);
 
-    //! One line of an archive's directory: tiles id to id + run - 1 share these bytes, or for a
-    //! run of 0 they are listed in a further directory
+private:
     struct Entry {
         quint64 id;
         quint64 offset;
         quint32 length;
         quint32 run;
     };
-
-    //! What the first 127 bytes of an archive say
-    struct Header {
-        quint64 rootOffset = 0;
-        quint64 rootLength = 0;
-        quint64 leafOffset = 0;
-        quint64 dataOffset = 0;
-        bool gzipDirectories = false;
-        char tileCompression = 0;
-        char tileType = 0;
-        int maxZoom = 0;
-    };
-    static bool readHeader(const QByteArray &bytes, Header &header);
-    static QList<Entry> directory(const QByteArray &bytes, bool gzipped);
-
-    //! How many tiles there are from zoom 0 to this one, which is also the first id beyond it
-    static quint64 tilesUpTo(int zoom);
-
-    //! The start of an archive holding these tiles, ready for their data to be appended
-    static QByteArray archiveStart(const Header &source, const QList<Entry> &entries, int maxZoom, quint64 dataLength);
-
-private:
     struct Label {
         QPointF at; // in tile units, 0 to 1
         QString text;
@@ -86,6 +63,7 @@ private:
     };
 
     QByteArray read(quint64 offset, quint64 length);
+    QList<Entry> directory(const QByteArray &packed) const;
     QByteArray tileData(int z, int x, int y);
     const Tile *tile(int z, int x, int y);
     static Tile decode(const QByteArray &data);
