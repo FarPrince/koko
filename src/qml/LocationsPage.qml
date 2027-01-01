@@ -288,7 +288,7 @@ Kirigami.Page {
             Controls.Label {
                 anchors { right: parent.right; bottom: parent.bottom }
                 padding: Kirigami.Units.smallSpacing
-                text: "© OpenStreetMap contributors"
+                text: "© OpenStreetMap contributors · Protomaps"
                 font: Kirigami.Theme.smallFont
                 color: "black"
                 background: Rectangle {

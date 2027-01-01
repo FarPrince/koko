@@ -9,8 +9,8 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 /**
- * A small world map (Natural Earth, public domain) that sits under a see-through Map, so there is
- * always land and sea to look at while the OpenStreetMap tiles load over it.
+ * The installed world map (Protomaps, from OpenStreetMap data), drawn under a see-through Map: it
+ * is there at once and without a connection, and each OpenStreetMap tile covers it as it loads.
  */
 Item {
     id: root
@@ -28,22 +28,34 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: "#7fa9cc" // sea
+        color: "#31353f" // sea
     }
 
-    // The world and a copy on each side, for views across the date line
+    // In tiles at the map's own zoom
+    readonly property int tileZoom: Math.max(0, Math.min(12, Math.floor(map.zoomLevel)))
+    readonly property int across: 1 << tileZoom
+    readonly property real tileSide: worldSize / across
+    readonly property int firstColumn: Math.floor(-originX / tileSide)
+    readonly property int firstRow: Math.max(0, Math.floor(-originY / tileSide))
+    readonly property int columns: Math.max(0, Math.ceil((width - originX) / tileSide) - firstColumn)
+    readonly property int rows: Math.max(0, Math.min(across, Math.ceil((height - originY) / tileSide)) - firstRow)
+
     Repeater {
-        model: 3
+        model: root.columns * root.rows
 
         Image {
             required property int index
 
-            x: root.originX + (index - 1) * root.worldSize
-            y: root.originY
-            width: root.worldSize
-            height: root.worldSize
-            visible: x < root.width && x + width > 0
-            source: Qt.resolvedUrl("worldmap.jpg")
+            readonly property int column: root.firstColumn + index % root.columns
+            readonly property int row: root.firstRow + Math.floor(index / root.columns)
+
+            x: root.originX + column * root.tileSide
+            y: root.originY + row * root.tileSide
+            width: root.tileSide + 1
+            height: root.tileSide + 1
+            sourceSize: Qt.size(512, 512)
+            // Columns wrap round the date line
+            source: "image://localmap/" + root.tileZoom + "/" + (((column % root.across) + root.across) % root.across) + "/" + row
             asynchronous: true
         }
     }

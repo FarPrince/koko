@@ -37,6 +37,7 @@
 #include "checkerboardimageprovider.h"
 #include "faces/faceindexer.h"
 #include "faces/faceimageprovider.h"
+#include "localmap.h"
 #include "colorschemer.h"
 #include "filemenumanager.h"
 #include "filesystemtracker.h"
@@ -212,6 +213,7 @@ int main(int argc, char **argv)
     KLocalization::setupLocalizedContext(&engine);
     engine.addImageProvider("checkerboard", new CheckerboardImageProvider);
     engine.addImageProvider(QStringLiteral("faces"), new FaceImageProvider);
+    engine.addImageProvider(QStringLiteral("localmap"), new LocalMapImageProvider);
 
     const auto openModel = engine.singletonInstance<GalleryOpenModel *>("org.kde.koko", "GalleryOpenModel");
     openModel->updateOpenItems(directoryUrls);
