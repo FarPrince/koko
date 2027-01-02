@@ -42,6 +42,10 @@ Item {
     readonly property bool selectionMode: selectedUrls.length > 0
     readonly property int count: grouper.groups.reduce((sum, group) => sum + group.count, 0)
     readonly property Item view: grid
+    /// The tiles are where they will stay, and their pictures are there
+    readonly property bool settled: !relayout.running && loading === 0 && (bands.length > 0 || count === 0)
+    /// How many pictures are still being read
+    property int loading: 0
 
     /// Emitted when a tile is opened. `row` is the row in `model`.
     signal activated(url url, int row)
@@ -123,18 +127,32 @@ Item {
     }
 
     Component.onCompleted: reload()
-    onRowWidthChanged: relayout.restart()
+    onRowWidthChanged: {
+        if (root.bands.length === 0) {
+            // Nothing on screen yet: no reason to wait
+            Qt.callLater(root.relayoutIfNeeded);
+        } else {
+            relayout.restart();
+        }
+    }
     onTileSizeChanged: relayout.restart()
+    // Later, as the sidebar's width only comes back after this
+    onVisibleChanged: Qt.callLater(root.relayoutIfNeeded)
+
+    // A page covers the whole window when it is open, which also takes the sidebar's width away
+    // from whatever is underneath. Laying out again for that, and again on the way back, made the
+    // pictures jump just as they came back into view.
+    function relayoutIfNeeded(): void {
+        if (root.visible && (root.rowWidth !== root.builtWidth || root.tileSize !== root.builtTileSize)) {
+            root.reload();
+        }
+    }
 
     // Not on every pixel of a window or slider drag
     Timer {
         id: relayout
         interval: 60
-        onTriggered: {
-            if (root.rowWidth !== root.builtWidth || root.tileSize !== root.builtTileSize) {
-                root.reload();
-            }
-        }
+        onTriggered: root.relayoutIfNeeded()
     }
 
     // What the rows on screen were laid out for
@@ -175,6 +193,11 @@ Item {
             }
         }
         return result;
+    }
+
+    /// Shows the first pictures, when the grid is given other ones
+    function showFromTop(): void {
+        grid.positionViewAtBeginning();
     }
 
     // Replacing the model sends a ListView back to the top, so return to the band in view
@@ -317,12 +340,33 @@ Item {
                             fileItem: tile.info.fileItem
                             fit: true
                             priority: tile.row
+                            onThumbnailArrived: arrival.play()
                             onPreviewSizeChanged: {
                                 if (previewSize.width > 0) {
                                     grouper.learnShape(tile.info.url, previewSize.width, previewSize.height);
                                 }
                             }
                         }
+                    }
+
+                    // Late pictures fade in instead of popping up. Most are there within a few
+                    // frames, and fading those would make scrolling flicker.
+                    NumberAnimation {
+                        id: arrival
+
+                        property real askedAt: 0
+                        function play(): void {
+                            if (Date.now() - askedAt > 120) {
+                                restart();
+                            }
+                        }
+
+                        target: tile
+                        property: "opacity"
+                        from: 0.2
+                        to: 1
+                        duration: Kirigami.Units.longDuration
+                        easing.type: Easing.OutCubic
                     }
 
                     Image {
@@ -333,8 +377,20 @@ Item {
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
                         autoTransform: true
+                        readonly property bool pending: status === Image.Loading
+                        onPendingChanged: root.loading += pending ? 1 : -1
+                        Component.onDestruction: if (pending) {
+                            root.loading -= 1;
+                        }
+                        onSourceChanged: {
+                            // The tile may be another picture's now
+                            arrival.stop();
+                            tile.opacity = 1;
+                            arrival.askedAt = Date.now();
+                        }
                         onStatusChanged: {
                             if (status === Image.Ready) {
+                                arrival.play();
                                 grouper.learnShape(tile.info.url, implicitWidth, implicitHeight);
                             }
                         }

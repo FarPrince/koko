@@ -16,9 +16,8 @@
  * base64, as PictureGrouper gives it. Any file name survives in that form, where a URL would change
  * some. Only the width of the source size counts.
  *
- * Qt Quick decodes the files of all Image items one after another. This uses several threads, takes
- * the newest request first, as that is what is in view while scrolling, and drops those whose tile
- * is gone.
+ * Qt Quick decodes the files of all Image items one after another. This uses several threads
+ * and drops requests whose tile has been scrolled away.
  */
 class PictureProvider : public QQuickAsyncImageProvider
 {
@@ -50,5 +49,4 @@ private:
     QMutex m_mutex;
     QCache<Key, QImage> m_cache; // cost in KiB
     QThreadPool m_pool;
-    int m_requests = 0;
 };

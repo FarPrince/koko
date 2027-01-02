@@ -42,6 +42,8 @@ public:
 
 Q_SIGNALS:
     void fitChanged();
+    // A thumbnail that was not in memory is there now
+    void thumbnailArrived();
     void fileItemChanged();
     void priorityChanged();
     void thumbnailReadyChanged();

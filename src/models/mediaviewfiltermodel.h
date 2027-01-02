@@ -7,6 +7,7 @@
 #pragma once
 
 #include <QSortFilterProxyModel>
+#include <QUrl>
 #include <qqmlregistration.h>
 
 /*!
@@ -19,6 +20,9 @@ class MediaViewFilterModel : public QSortFilterProxyModel
 
 public:
     explicit MediaViewFilterModel(QObject *parent = nullptr);
+
+    //! Row showing \a url, or -1
+    Q_INVOKABLE int rowForUrl(const QUrl &url) const;
 
 protected:
     bool filterAcceptsRow(int source_row, const QModelIndex &source_parent) const override;

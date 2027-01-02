@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <QDateTime>
 #include <QList>
 #include <QUrl>
 #include <qqmlregistration.h>
@@ -44,5 +45,6 @@ Q_SIGNALS:
 private:
     QString m_title;
     KFileItemList m_fileItems;
+    QList<QDateTime> m_dates; // when each was taken
     QList<QUrl> m_source;
 };

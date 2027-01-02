@@ -211,11 +211,10 @@ QQuickImageResponse *PictureProvider::requestImageResponse(const QString &id, co
     const QString path = QString::fromUtf8(QByteArray::fromBase64(id.toLatin1(), QByteArray::Base64UrlEncoding));
     const int width = requestedSize.width() > 0 ? requestedSize.width() : 512;
     auto response = new PictureResponse;
-    m_pool.start(
-        [this, path, width, shared = response->shared()] {
-            PictureResponse::finish(shared, shared->cancelled ? QImage() : load(path, width));
-        },
-        ++m_requests);
+    // In the order asked for: the grid asks for what is in view before what is just outside it
+    m_pool.start([this, path, width, shared = response->shared()] {
+        PictureResponse::finish(shared, shared->cancelled ? QImage() : load(path, width));
+    });
     return response;
 }
 

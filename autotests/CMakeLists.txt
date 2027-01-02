@@ -25,3 +25,13 @@ ecm_add_test(phototimetest.cpp
     TEST_NAME "phototimetest"
     LINK_LIBRARIES Qt::Test
 )
+
+ecm_add_test(tilemaptest.cpp
+    TEST_NAME "tilemaptest"
+    LINK_LIBRARIES Qt::Test koko_static
+)
+
+ecm_add_test(picturereadtest.cpp
+    TEST_NAME "picturereadtest"
+    LINK_LIBRARIES Qt::Test koko_static
+)

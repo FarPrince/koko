@@ -46,6 +46,15 @@ Rectangle {
                     anchors.fill: parent
                     fileItem: cell.item
                     priority: 0
+                    onThumbnailArrived: arrival.restart()
+
+                    NumberAnimation on opacity {
+                        id: arrival
+                        running: false
+                        from: 0
+                        to: 1
+                        duration: Kirigami.Units.longDuration
+                    }
                 }
             }
         }

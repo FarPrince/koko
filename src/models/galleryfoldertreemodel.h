@@ -73,11 +73,18 @@ private:
         QStringList previews; // up to 4 file paths
     };
 
+    // Every model shows the same tree, only other parts of it
+    struct Tree {
+        QList<Folder> folders; // sorted so children directly follow their parent
+        QHash<QString, QStringList> filesByFolder; // direct images, by folder path
+    };
+    static const Tree &tree();
+
     void rebuild();
     void applyFilter();
 
     QUrl m_parentFolder;
-    QList<Folder> m_all; // sorted so children directly follow their parent
+    QList<Folder> m_all; // as in the tree
     QList<int> m_visible; // indices into m_all
-    QHash<QString, QStringList> m_filesByFolder; // direct images, by folder path
+    QHash<QString, QStringList> m_filesByFolder;
 };

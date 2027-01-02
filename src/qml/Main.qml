@@ -55,6 +55,41 @@ Kirigami.ApplicationWindow {
         }
         popHiddenPages: true
 
+        // Pictures, the map and the editor cover the window. They settle into place instead of
+        // rising from half way down, so what is underneath stays recognisable.
+        layers.pushEnter: Transition {
+            NumberAnimation {
+                property: "opacity"
+                from: 0
+                to: 1
+                duration: Kirigami.Units.longDuration
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                property: "scale"
+                from: 0.96
+                to: 1
+                duration: Kirigami.Units.longDuration
+                easing.type: Easing.OutCubic
+            }
+        }
+        layers.popExit: Transition {
+            NumberAnimation {
+                property: "opacity"
+                from: 1
+                to: 0
+                duration: Kirigami.Units.longDuration
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                property: "scale"
+                from: 1
+                to: 0.96
+                duration: Kirigami.Units.longDuration
+                easing.type: Easing.OutCubic
+            }
+        }
+
         columnView.columnResizeMode: Kirigami.ColumnView.SingleColumn
         leftSidebar: root.globalDrawer
     }
@@ -70,7 +105,34 @@ Kirigami.ApplicationWindow {
         root.pageStack.clear();
         root.pageStack.push(page);
 
-        return root.pageStack.currentItem as Kirigami.Page;
+        const current = root.pageStack.currentItem as Kirigami.Page;
+        pageFade.complete(); // or the page left half way would stay see-through
+        pageFade.target = current?.contentItem ?? null;
+        pageFade.restart();
+        return current;
+    }
+
+    // The sidebar and the toolbar stay, what is between them changes
+    NumberAnimation {
+        id: pageFade
+        property: "opacity"
+        from: 0
+        to: 1
+        duration: Kirigami.Units.longDuration
+        easing.type: Easing.OutCubic
+    }
+
+    // Read the other pages' code once the first one is up, so that the first visit does not wait
+    property list<Component> warmComponents: []
+
+    Timer {
+        interval: 1500
+        running: true
+        onTriggered: {
+            for (const name of ["FoldersPage", "CollectionsPage", "PeoplePage", "PersonPage", "LocationsPage", "FavoritesPage", "VideosPage", "MediaViewPage"]) {
+                root.warmComponents.push(Qt.createComponent("org.kde.koko", name, Component.Asynchronous, root));
+            }
+        }
     }
 
     // Material 3 window size classes
@@ -310,11 +372,10 @@ Kirigami.ApplicationWindow {
     contextDrawer: null
     wideScreen: isExpanded
 
-    readonly property bool navigationVisible: pageStack.layers.depth < 2
-
     Loader {
         id: sidebarLoader
-        active: !root.isCompact && root.navigationVisible
+        // Also while a layer covers it: making it again on the way back moved the whole window
+        active: !root.isCompact
         onItemChanged: root.globalDrawer = item
         sourceComponent: Sidebar {
             mainWindow: root

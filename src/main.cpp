@@ -12,6 +12,7 @@
 #include <QDBusConnectionInterface>
 #include <QDebug>
 #include <QDir>
+#include <QMutex>
 #include <QStandardPaths>
 #include <QThread>
 #include <QTimer>
@@ -63,7 +64,13 @@ using namespace Qt::StringLiterals;
 int main(int argc, char **argv)
 {
     QApplication app(argc, argv);
-    Exiv2::XmpParser::initialize();
+    // Several threads read pictures, which Exiv2 allows only with a lock
+    static QRecursiveMutex xmpMutex;
+    Exiv2::XmpParser::initialize(
+        [](void *mutex, bool lock) {
+            lock ? static_cast<QRecursiveMutex *>(mutex)->lock() : static_cast<QRecursiveMutex *>(mutex)->unlock();
+        },
+        &xmpMutex);
 
     // Raise Qt's default 256 MB limit so large images can be opened
     QImageReader::setAllocationLimit(2048);

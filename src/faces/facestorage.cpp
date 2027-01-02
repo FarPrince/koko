@@ -240,11 +240,20 @@ void FaceStorage::clearAll()
 QList<PersonInfo> FaceStorage::people(int minimumPhotos)
 {
     QList<PersonInfo> list;
+    QHash<int, int> counts;
+    Library::Scope library;
     QSqlQuery q(db());
+    if (q.exec(QStringLiteral("SELECT DISTINCT personId, imageUrl FROM faces WHERE personId IS NOT NULL"))) {
+        while (q.next()) {
+            if (library.contains(q.value(1).toString())) {
+                counts[q.value(0).toInt()]++;
+            }
+        }
+    }
     q.prepare(QStringLiteral("SELECT p.id, p.name FROM people p ORDER BY p.id"));
     if (q.exec()) {
         while (q.next()) {
-            const int count = imagesForPerson(q.value(0).toInt()).size();
+            const int count = counts.value(q.value(0).toInt());
             if (count > 0 && count >= minimumPhotos) {
                 list.append({q.value(0).toInt(), q.value(1).toString(), count});
             }
@@ -274,12 +283,13 @@ PersonInfo FaceStorage::person(int personId)
 QStringList FaceStorage::imagesForPerson(int personId)
 {
     QStringList list;
+    Library::Scope library;
     QSqlQuery q(db());
     q.prepare(QStringLiteral("SELECT DISTINCT imageUrl FROM faces WHERE personId = ? ORDER BY imageUrl"));
     q.addBindValue(personId);
     if (q.exec()) {
         while (q.next()) {
-            if (Library::contains(q.value(0).toString())) {
+            if (library.contains(q.value(0).toString())) {
                 list.append(q.value(0).toString());
             }
         }

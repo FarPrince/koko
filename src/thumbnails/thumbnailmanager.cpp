@@ -39,6 +39,20 @@ ThumbnailManager::ThumbnailManager(QObject *parent)
 {
 }
 
+bool ThumbnailManager::busy() const
+{
+    return m_busy;
+}
+
+void ThumbnailManager::updateBusy()
+{
+    const bool busy = !m_thumbnailQueue.isEmpty() || !m_thumbnailJobs.isEmpty();
+    if (m_busy != busy) {
+        m_busy = busy;
+        Q_EMIT busyChanged();
+    }
+}
+
 void ThumbnailManager::requestThumbnail(ThumbnailItem *item, const KFileItem &fileItem, const QSize &size)
 {
     if (size.isEmpty()) {
@@ -73,6 +87,7 @@ void ThumbnailManager::requestThumbnail(ThumbnailItem *item, const KFileItem &fi
     }
 
     m_thumbnailQueue.append({item, cacheKey});
+    updateBusy();
 
     sortQueueLater();
     generateLater();
@@ -99,6 +114,7 @@ void ThumbnailManager::dropThumbnail(const QUrl &url)
         }
     }
 
+    updateBusy();
     Q_EMIT droppedThumbnail(url);
 }
 
@@ -112,6 +128,7 @@ void ThumbnailManager::dropThumbnails()
         pending.previewJob->kill();
     }
 
+    updateBusy();
     Q_EMIT droppedThumbnails();
 }
 
@@ -147,6 +164,7 @@ void ThumbnailManager::sortQueue()
 void ThumbnailManager::generate()
 {
     m_generateQueued = false;
+    updateBusy();
 
     if (m_thumbnailJobs.count() >= s_previewJobLimit || m_thumbnailQueue.isEmpty()) {
         return;
@@ -217,6 +235,9 @@ void ThumbnailManager::finishJob(KIO::PreviewJob *job, std::optional<QImage> ima
     for (const auto &item : jobEntry.items) {
         if (item) {
             item->setThumbnail(*image, jobEntry.cacheKey.fileItem.url());
+            if (item->thumbnailReady()) {
+                Q_EMIT item->thumbnailArrived();
+            }
         }
     }
 

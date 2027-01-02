@@ -39,18 +39,12 @@ Kirigami.Page {
             console.error(component.errorString());
             return;
         }
-        const created = component.createObject(page.mainWindow, {title: pageTitle});
-        if (!created) {
-            return;
-        }
-        // Optional properties, only assigned when the page declares them
-        if ("navigationActions" in created) {
-            created.navigationActions = page.navigationActions;
-        }
-        if ("mainWindow" in created) {
-            created.mainWindow = page.mainWindow;
-        }
-        page.mainWindow.pageStack.layers.push(created);
+        // Next to this page, not on a layer over the whole window: the sidebar stays where it is
+        page.mainWindow.pageStack.push(component, {
+            title: pageTitle,
+            navigationActions: page.navigationActions,
+            mainWindow: page.mainWindow
+        });
     }
 
     function openTrash(): void {

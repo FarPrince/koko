@@ -38,6 +38,11 @@ Kirigami.Page {
     // A model that is still populating might not yet contain the index we want to show
     property bool modelReady: false
 
+    // The page has finished appearing. Until then nothing slides in on its own, and the pictures
+    // next to this one are not read yet.
+    property bool opened: false
+    QQC2.StackView.onActivated: opened = true
+
     // Signal the index of the image (in the gallerySortFilterProxyModel) we're looking at
     signal currentIndexChanged(index: int)
 
@@ -48,13 +53,10 @@ Kirigami.Page {
 
         if (root.gallerySortFilterProxyModel.sourceModel.status === Koko.AbstractGalleryModel.Loaded) {
             // Find index of the image we're showing in the model
-            for (let i = 0; i < mediaViewFilterModel.rowCount(); ++i) {
-                let index = mediaViewFilterModel.index(i, 0);
-                if (mediaViewFilterModel.data(index, Koko.AbstractGalleryModel.UrlRole) === root.url) {
-                    listView.currentIndex = i;
-                    thumbnailView.positionViewAtIndex(index, ListView.Center);
-                    root.modelReady = true;
-                }
+            const row = mediaViewFilterModel.rowForUrl(root.url);
+            if (row >= 0) {
+                listView.currentIndex = row;
+                root.modelReady = true;
             }
         }
     }
@@ -510,7 +512,7 @@ Kirigami.Page {
         if (root.mainWindow.footer) {
             root.mainWindow.footer.visible = true;
         }
-        // The sidebar is unloaded while this page covers it, and in compact windows
+        // There is no sidebar in compact windows
         if (root.mainWindow.globalDrawer) {
             root.mainWindow.globalDrawer.enabled = true;
         }
@@ -701,7 +703,7 @@ Kirigami.Page {
 
                 // Ensure we have previous and next images loaded, to avoid a blank frame when switching
                 if (index === listView.currentIndex - 1 || index === listView.currentIndex + 1) {
-                    return true;
+                    return root.opened;
                 }
 
                 return false;
@@ -1176,6 +1178,7 @@ Kirigami.Page {
         }
 
         Behavior on anchors.bottomMargin {
+            enabled: root.opened
             NumberAnimation {
                 duration: Kirigami.Units.longDuration
                 easing.type: Easing.InOutQuad
@@ -1327,13 +1330,16 @@ Kirigami.Page {
         }
 
         Behavior on anchors.rightMargin {
+            enabled: root.opened
             NumberAnimation {
                 duration: Kirigami.Units.longDuration
                 easing.type: Easing.InOutQuad
             }
         }
 
-        visible: anchors.rightMargin > -width
+        // Only once opened can it be on its way out. Before, this was true for a moment, which was
+        // enough to load all the details, map included, for every picture opened.
+        visible: shouldShow || (root.opened && anchors.rightMargin > -width)
 
         Kirigami.Separator {
             height: parent.height

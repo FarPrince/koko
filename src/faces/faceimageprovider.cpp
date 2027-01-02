@@ -43,6 +43,16 @@ QImage FaceImageProvider::requestImage(const QString &id, QSize *size, const QSi
 
     QImageReader reader(face.imagePath);
     reader.setAutoTransform(true);
+    // Decode no more than the face needs: a whole photograph for each small circle made them
+    // appear one after another
+    QSizeF full = reader.size();
+    if (reader.transformation() & QImageIOHandler::TransformationRotate90) {
+        full.transpose();
+    }
+    const double facePixels = qMax(face.box.width() * full.width(), face.box.height() * full.height()) * 1.4;
+    if (facePixels > side) {
+        reader.setScaledSize((QSizeF(reader.size()) * (side / facePixels)).toSize());
+    }
     const QImage source = reader.read();
     if (source.isNull()) {
         return result;
@@ -61,7 +71,11 @@ QImage FaceImageProvider::requestImage(const QString &id, QSize *size, const QSi
 
     const QImage cropped = source.copy(crop.toAlignedRect());
     QPainter p(&result);
-    p.setRenderHint(QPainter::SmoothPixmapTransform);
-    p.drawImage(QRect(0, 0, side, side), cropped);
+    // Every view shows faces as circles
+    p.setRenderHints(QPainter::SmoothPixmapTransform | QPainter::Antialiasing);
+    QBrush brush(cropped.scaled(side, side, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+    p.setBrush(brush);
+    p.setPen(Qt::NoPen);
+    p.drawEllipse(QRectF(0, 0, side, side));
     return result;
 }

@@ -87,6 +87,11 @@ Kirigami.Page {
         onActivated: (url, row) => page.openMediaViewPage(url)
     }
 
+    Koko.Reveal {
+        target: pictureGrid
+        ready: pictureGrid.settled
+    }
+
     Kirigami.PlaceholderMessage {
         anchors.centerIn: parent
         width: parent.width - Kirigami.Units.gridUnit * 4

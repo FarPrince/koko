@@ -74,7 +74,8 @@ ListView {
                 restart();
                 break;
             case ThumbnailStrip.CenteringBehavior.ImmediateCentering:
-                thumbnailView.contentX = to;
+                // Setting contentX would make every thumbnail up to there, thousands for an old picture
+                thumbnailView.positionViewAtIndex(thumbnailView.currentIndex, ListView.Center);
                 break;
             default:
                 break;

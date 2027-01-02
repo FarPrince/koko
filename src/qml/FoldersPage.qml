@@ -26,6 +26,10 @@ Kirigami.Page {
     /// Folder currently opened, empty for the overview of all folders
     property url currentFolder
     readonly property bool inFolder: currentFolder.toString().length > 0
+    readonly property var crumbs: {
+        refreshTick;
+        return inFolder ? allFolders.breadcrumbs(currentFolder) : [];
+    }
     // Material 3 window size classes: expanded layouts start at 840dp
     readonly property bool expanded: width >= Kirigami.Units.gridUnit * 47
     property int refreshTick: 0
@@ -40,7 +44,11 @@ Kirigami.Page {
             visible: !page.inFolder
             icon.name: "folder-add-symbolic"
             text: i18nc("@action:button", "Add Folder…")
-            onTriggered: folderDialog.open()
+            onTriggered: {
+                // Loading KDE's file dialog takes longer than the rest of this page
+                folderDialog.active = true;
+                folderDialog.item.open();
+            }
         },
         Kirigami.Action {
             visible: page.inFolder
@@ -61,10 +69,22 @@ Kirigami.Page {
         page.currentFolder = Qt.url("");
     }
 
-    FolderDialog {
+    Loader {
         id: folderDialog
-        title: i18nc("@title:window", "Add Folder to Gallery")
-        onAccepted: Koko.DirModelUtils.addLibraryFolder(selectedFolder)
+        active: false
+        sourceComponent: FolderDialog {
+            title: i18nc("@title:window", "Add Folder to Gallery")
+            onAccepted: Koko.DirModelUtils.addLibraryFolder(selectedFolder)
+        }
+    }
+
+    onCurrentFolderChanged: {
+        if (page.inFolder) {
+            browser.grid.showFromTop();
+            browser.reveal();
+        } else {
+            overviewReveal.start();
+        }
     }
 
     Controls.Menu {
@@ -116,7 +136,7 @@ Kirigami.Page {
 
     Koko.GalleryUrlListModel {
         id: folderPictures
-        heading: allFolders.breadcrumbs(page.currentFolder).length > 0 ? allFolders.breadcrumbs(page.currentFolder).slice(-1)[0].name : ""
+        heading: page.crumbs.length > 0 ? page.crumbs[page.crumbs.length - 1].name : ""
         urls: {
             page.refreshTick;
             return page.inFolder ? allFolders.imagesInFolder(page.currentFolder, true) : [];
@@ -215,8 +235,14 @@ Kirigami.Page {
         }
     }
 
+    Koko.Reveal {
+        id: overviewReveal
+        target: folderList
+    }
+
     // Inside a folder
     ColumnLayout {
+        id: folderContents
         anchors.fill: parent
         visible: page.inFolder
         spacing: 0
@@ -233,10 +259,7 @@ Kirigami.Page {
             }
 
             Repeater {
-                model: {
-                    page.refreshTick;
-                    return page.inFolder ? allFolders.breadcrumbs(page.currentFolder) : [];
-                }
+                model: page.crumbs
 
                 delegate: Row {
                     id: crumb
@@ -319,6 +342,8 @@ Kirigami.Page {
         }
 
         PictureBrowser {
+            id: browser
+            revealed: folderContents
             Layout.fillWidth: true
             Layout.fillHeight: true
             sourceModel: folderPictures

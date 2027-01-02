@@ -21,6 +21,9 @@ Kirigami.Page {
 
     title: i18nc("@title", "Favorites")
     padding: 0
+    // The same background as the other pages, so that it does not change between them
+    Kirigami.Theme.colorSet: Kirigami.Theme.View
+    Kirigami.Theme.inherit: false
 
     Koko.GalleryFavoritesModel {
         id: favorites
@@ -29,11 +32,9 @@ Kirigami.Page {
     // Folders the user bookmarked (Koko.Config.savedFolders), shown above the favorite pictures
     readonly property var bookmarkedFolders: Koko.Config.savedFolders
 
-    // This page sits on a layer above the gallery, so it has to be popped for the folder to show
+    // Takes the place of this page
     function openFolder(url: string): void {
-        const window = page.mainWindow;
-        window.navigate(Koko.NavigationActions.FolderModel, url);
-        window.pageStack.layers.pop();
+        page.mainWindow.navigate(Koko.NavigationActions.FolderModel, url);
     }
 
     Flow {
