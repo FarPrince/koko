@@ -39,6 +39,7 @@ qt_add_library(koko_static STATIC
     tilemap.h
     tilemap.cpp
     vectormap.cpp
+    streetmap.cpp
     devicepixelratiohelper.cpp
     checkerboardimageprovider.cpp
     printerhelper.cpp
