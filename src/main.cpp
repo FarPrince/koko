@@ -45,6 +45,7 @@
 #include "imagestorage.h"
 #include "kokoconfig.h"
 #include "library.h"
+#include "pictureprovider.h"
 #include "processor.h"
 #include "version.h"
 
@@ -212,6 +213,7 @@ int main(int argc, char **argv)
     KLocalization::setupLocalizedContext(&engine);
     engine.addImageProvider("checkerboard", new CheckerboardImageProvider);
     engine.addImageProvider(QStringLiteral("faces"), new FaceImageProvider);
+    engine.addImageProvider(QStringLiteral("picture"), new PictureProvider);
 
     const auto openModel = engine.singletonInstance<GalleryOpenModel *>("org.kde.koko", "GalleryOpenModel");
     openModel->updateOpenItems(directoryUrls);

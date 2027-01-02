@@ -52,6 +52,10 @@ void ThumbnailManager::requestThumbnail(ThumbnailItem *item, const KFileItem &fi
         m_thumbnailQueue.erase(queueIt);
     }
 
+    if (fileItem.isNull()) {
+        return;
+    }
+
     // Check cache for thumbnail
     CacheKey cacheKey{fileItem, size};
     if (const QImage *cachedImage = m_thumbnailCache.object(cacheKey); cachedImage) {

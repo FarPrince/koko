@@ -7,6 +7,8 @@
 import QtQuick
 import QtMultimedia
 
+import org.kde.koko as Koko
+
 // Reads a video's length for the tile badge. Loaded only for video tiles.
 Item {
     id: root
@@ -14,7 +16,7 @@ Item {
     property url source
 
     readonly property string text: {
-        const total = Math.round(player.duration / 1000);
+        const total = Math.round((length.milliseconds || (player.item?.duration ?? 0)) / 1000);
         if (total <= 0) {
             return "";
         }
@@ -24,8 +26,17 @@ Item {
         return h > 0 ? h + ":" + String(m).padStart(2, "0") + ":" + s : m + ":" + s;
     }
 
-    MediaPlayer {
-        id: player
+    Koko.VideoLength {
+        id: length
         source: root.source
+    }
+
+    // For the kinds of file the above does not know
+    Loader {
+        id: player
+        active: length.unknown
+        sourceComponent: MediaPlayer {
+            source: root.source
+        }
     }
 }

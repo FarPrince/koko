@@ -12,6 +12,7 @@
 #include <QDateTime>
 #include <QHash>
 #include <QLocale>
+#include <QMimeDatabase>
 #include <QUrl>
 
 #include <KLocalizedString>
@@ -145,17 +146,39 @@ void PictureGrouper::rebuild()
     Q_EMIT groupsChanged();
 }
 
+// By name only. Asking the model for the type opens the file, which scrolling would wait for.
+static bool isVideo(const QUrl &url)
+{
+    return QMimeDatabase().mimeTypeForFile(url.fileName(), QMimeDatabase::MatchExtension).name().startsWith(QLatin1String("video/"));
+}
+
+// See PictureProvider. Files elsewhere are left to the thumbnails of KIO.
+static QString pictureSource(const QUrl &url)
+{
+    if (!url.isLocalFile() || isVideo(url)) {
+        return {};
+    }
+    const QByteArray id = url.toLocalFile().toUtf8().toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals);
+    return QStringLiteral("image://picture/") + QLatin1String(id);
+}
+
 QVariantMap PictureGrouper::itemData(int row) const
 {
     QVariantMap map;
     if (!m_model || row < 0 || row >= m_model->rowCount()) {
         return map;
     }
+    // Only what a tile shows: some of the other roles look at the disk
     const QModelIndex index = m_model->index(row, 0);
-    const QHash<int, QByteArray> roles = m_model->roleNames();
-    for (auto it = roles.cbegin(); it != roles.cend(); ++it) {
-        map.insert(QString::fromUtf8(it.value()), m_model->data(index, it.key()));
+    for (const char *name : {"url", "fileItem", "favorite", "durationText"}) {
+        const int role = roleForName(name);
+        if (role >= 0) {
+            map.insert(QLatin1String(name), m_model->data(index, role));
+        }
     }
+    const QUrl url = map.value(QStringLiteral("url")).toUrl();
+    map.insert(QStringLiteral("isVideo"), isVideo(url));
+    map.insert(QStringLiteral("picture"), pictureSource(url));
     return map;
 }
 
@@ -173,14 +196,13 @@ QVariantList PictureGrouper::aspects(int first, int count) const
         return list;
     }
     const int aspectRole = roleForName("aspect");
-    const int videoRole = roleForName("isVideo");
+    const int urlRole = roleForName("url");
     list.reserve(count);
     for (int row = first; row < first + count; ++row) {
         const QModelIndex index = m_model->index(row, 0);
         double aspect = aspectRole >= 0 ? m_model->data(index, aspectRole).toDouble() : 0;
         if (aspect <= 0) {
-            const bool video = videoRole >= 0 && m_model->data(index, videoRole).toBool();
-            aspect = video ? 16.0 / 9.0 : 4.0 / 3.0;
+            aspect = urlRole >= 0 && isVideo(m_model->data(index, urlRole).toUrl()) ? 16.0 / 9.0 : 4.0 / 3.0;
         }
         list << aspect;
     }

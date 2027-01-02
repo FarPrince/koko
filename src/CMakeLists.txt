@@ -30,6 +30,10 @@ qt_add_library(koko_static STATIC
     navigationactions.h
     contactnames.h
     contactnames.cpp
+    pictureprovider.h
+    pictureprovider.cpp
+    videolength.h
+    videolength.cpp
     maptiles.h
     maptiles.cpp
     tilemap.h

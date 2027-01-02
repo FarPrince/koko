@@ -303,30 +303,32 @@ Item {
                         anchors.fill: parent
                         color: Kirigami.Theme.alternateBackgroundColor
                         // Only while there is nothing to show yet
-                        visible: picture.status !== Image.Ready && !thumbnail.thumbnailReady
+                        visible: picture.status !== Image.Ready && !thumbnail.ready
                     }
 
-                    // Pictures fill their tile; the thumbnail stays underneath for videos and for
-                    // formats Image cannot read
-                    KokoThumbnails.ThumbnailItem {
+                    // Only for what the picture below cannot show: videos, and formats Qt cannot read
+                    Loader {
                         id: thumbnail
+                        readonly property bool ready: item?.thumbnailReady ?? false
                         anchors.fill: parent
-                        visible: picture.status !== Image.Ready
-                        fileItem: tile.info.fileItem
-                        fit: true
-                        priority: tile.row
-                        onPreviewSizeChanged: {
-                            if (visible && previewSize.width > 0) {
-                                grouper.learnShape(tile.info.url, previewSize.width, previewSize.height);
+                        active: tile.info.fileItem !== undefined && (!tile.info.picture || picture.status === Image.Error)
+                        opacity: tile.selected ? 0.65 : 1
+                        sourceComponent: KokoThumbnails.ThumbnailItem {
+                            fileItem: tile.info.fileItem
+                            fit: true
+                            priority: tile.row
+                            onPreviewSizeChanged: {
+                                if (previewSize.width > 0) {
+                                    grouper.learnShape(tile.info.url, previewSize.width, previewSize.height);
+                                }
                             }
                         }
-                        opacity: tile.selected ? 0.65 : 1
                     }
 
                     Image {
                         id: picture
                         anchors.fill: parent
-                        source: (tile.info.isVideo ?? false) ? "" : (tile.info.url ?? "")
+                        source: tile.info.picture ?? ""
                         sourceSize.width: Math.min(1280, Math.round(tile.width * Screen.devicePixelRatio))
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
