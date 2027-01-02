@@ -5,7 +5,7 @@
 
 Name:           koko-gallery
 Version:        26.12.0
-Release:        10%{?dist}
+Release:        11%{?dist}
 Summary:        Samsung-style photo gallery based on KDE Koko
 License:        LGPL-2.1-or-later AND LGPL-2.0-or-later AND (GPL-2.0-only OR GPL-3.0-only) AND BSD-2-Clause AND CC-BY-4.0 AND CC0-1.0 AND ODbL-1.0
 URL:            https://github.com/FarPrince/koko
@@ -92,6 +92,11 @@ install -Dm644 icons/koko-gallery.svg %{buildroot}%{_datadir}/icons/hicolor/scal
 %{_datadir}/icons/hicolor/scalable/apps/koko-gallery.svg
 
 %changelog
+* Sat Jan 02 2027 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-11
+- Map names are in English where OpenStreetMap has them, and stay sharp at every zoom
+- Flat round buttons over the map and the viewer
+- A clearer Collections icon
+
 * Sat Jan 02 2027 FarPrince <128195764+FarPrince@users.noreply.github.com> - 26.12.0-10
 - The map zooms smoothly at the pointer, and no longer fills the memory
 - Thumbnails load several at a time; camera raw files appear about as fast as JPEG
