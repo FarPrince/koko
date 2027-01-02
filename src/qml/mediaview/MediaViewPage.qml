@@ -717,7 +717,7 @@ Kirigami.Page {
             }
         }
 
-        QQC2.RoundButton {
+        Koko.FlatButton {
             id: previousButton
 
             readonly property bool shouldShow: !Kirigami.Settings.isMobile
@@ -741,14 +741,10 @@ Kirigami.Page {
                 }
             }
 
-            width: Kirigami.Units.gridUnit * 2
-            height: width
-
-            display: QQC2.AbstractButton.IconOnly
             action: previousImageAction
         }
 
-        QQC2.RoundButton {
+        Koko.FlatButton {
             id: nextButton
 
             readonly property bool shouldShow: !Kirigami.Settings.isMobile
@@ -772,10 +768,6 @@ Kirigami.Page {
                 }
             }
 
-            width: Kirigami.Units.gridUnit * 2
-            height: width
-
-            display: QQC2.AbstractButton.IconOnly
             action: nextImageAction
         }
 
