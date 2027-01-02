@@ -28,6 +28,8 @@ constexpr int s_uploadsPerFrame = 6;
 constexpr qsizetype s_textureBytes = 128 * 1024 * 1024;
 constexpr qint64 s_retryAfter = 15000;
 
+constexpr int s_labelUploadsPerFrame = 60;
+
 struct Texture {
     std::unique_ptr<QSGTexture> texture;
     quint64 usedIn = 0; // frame
@@ -40,18 +42,29 @@ public:
     QHash<MapTile, std::shared_ptr<Texture>> textures;
     QSGSimpleRectNode background;
     QList<QSGSimpleTextureNode *> squares;
+    QSGNode tiles; // below the names
+    QSGNode names;
+    QList<QSGSimpleTextureNode *> labelNodes;
+    QHash<qint64, std::shared_ptr<Texture>> labelTextures; // by the image's key
     quint64 frame = 0;
 
     MapNode()
     {
         background.setFlag(QSGNode::OwnedByParent, false);
         appendChildNode(&background);
+        tiles.setFlag(QSGNode::OwnedByParent, false);
+        appendChildNode(&tiles);
+        names.setFlag(QSGNode::OwnedByParent, false);
+        appendChildNode(&names);
     }
 
     ~MapNode() override
     {
         removeAllChildNodes();
+        tiles.removeAllChildNodes();
+        names.removeAllChildNodes();
         qDeleteAll(squares);
+        qDeleteAll(labelNodes);
     }
 };
 }
@@ -212,10 +225,10 @@ QRect TileMap::tilesInView(int z) const
     return QRect(first, QPoint(int(std::ceil((left + width()) / side)) - 1, std::clamp(int(std::ceil((top + height()) / side)) - 1, 0, last)));
 }
 
-MapTile TileMap::wrapped(bool local, int z, int column, int row)
+MapTile TileMap::wrapped(bool local, int z, int column, int row) const
 {
     const int across = 1 << z;
-    return {local, z, ((column % across) + across) % across, row};
+    return {local, z, ((column % across) + across) % across, row, local ? 0 : m_ratio};
 }
 
 bool TileMap::has(const MapTile &tile) const
@@ -239,6 +252,9 @@ void TileMap::updateRequests()
 {
     if (width() <= 0 || height() <= 0 || !isVisible()) {
         return;
+    }
+    if (window()) {
+        m_ratio = int(std::lround(window()->effectiveDevicePixelRatio() * 100));
     }
     const int zoom = tileZoom();
     const int localZoom = std::min(zoom, s_maximumLocalZoom);
@@ -270,11 +286,11 @@ void TileMap::updateRequests()
         const MapTile online = wrapped(false, zoom, spot.x(), spot.y());
         bool covered = has(online);
         for (int up = 1; !covered && !m_offline && up <= std::min(s_standInLevels, zoom); ++up) {
-            covered = has({false, zoom - up, online.x >> up, online.y >> up});
+            covered = has(wrapped(false, zoom - up, online.x >> up, online.y >> up));
         }
         // The installed map is there sooner than anything from the network
         if (!covered) {
-            need({true, localZoom, online.x >> (zoom - localZoom), online.y >> (zoom - localZoom)});
+            need(wrapped(true, localZoom, online.x >> (zoom - localZoom), online.y >> (zoom - localZoom)));
         }
         need(online);
     }
@@ -297,7 +313,7 @@ void TileMap::updateRequests()
     }
 }
 
-void TileMap::tileFinished(const MapTile &tile, const QImage &image, bool offline)
+void TileMap::tileFinished(const MapTile &tile, const QImage &image, const QList<MapLabel> &labels, bool offline)
 {
     const auto it = m_tiles.find(tile);
     if (it == m_tiles.end() || it->state != State::Loading) {
@@ -316,6 +332,7 @@ void TileMap::tileFinished(const MapTile &tile, const QImage &image, bool offlin
     }
     it->state = State::Arrived;
     it->image = image;
+    it->labels = labels;
     update();
 }
 
@@ -432,13 +449,15 @@ QSGNode *TileMap::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *)
             }
             child->setRect(square.rect);
             if (!child->parent()) {
-                node->appendChildNode(child);
+                node->tiles.appendChildNode(child);
             }
         }
     }
     while (node->squares.size() > used) {
         delete node->squares.takeLast(); // leaves its parent by itself
     }
+
+    updateLabels(node, left, top, ratio);
 
     // Let go of what has not been seen for longest
     qsizetype bytes = 0;
@@ -474,6 +493,144 @@ QSGNode *TileMap::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeData *)
         QMetaObject::invokeMethod(this, &QQuickItem::update, Qt::QueuedConnection);
     }
     return node;
+}
+
+void TileMap::updateLabels(QSGNode *parent, double left, double top, double ratio)
+{
+    auto node = static_cast<MapNode *>(parent);
+
+    // Each spot's names come from its own tile, or else the nearest one that stands in for it
+    const int zoom = tileZoom();
+    const QRect view = tilesInView(zoom);
+    QSet<MapTile> sources;
+    for (int row = view.top(); row <= view.bottom(); ++row) {
+        for (int column = view.left(); column <= view.right(); ++column) {
+            const MapTile tile = wrapped(false, zoom, column, row);
+            if (has(tile)) {
+                sources.insert(tile);
+                continue;
+            }
+            bool found = false;
+            for (int up = 1; !found && up <= std::min(s_standInLevels, zoom); ++up) {
+                const MapTile above = wrapped(false, zoom - up, tile.x >> up, tile.y >> up);
+                if (has(above)) {
+                    sources.insert(above);
+                    found = true;
+                }
+            }
+            if (!found && zoom < s_maximumZoom) {
+                for (int i = 0; i < 4; ++i) {
+                    const MapTile below = wrapped(false, zoom + 1, tile.x * 2 + i % 2, tile.y * 2 + i / 2);
+                    if (has(below)) {
+                        sources.insert(below);
+                    }
+                }
+            }
+        }
+    }
+
+    struct Candidate {
+        const MapLabel *label;
+        QPointF world;
+    };
+    QList<Candidate> candidates;
+    for (const MapTile &tile : std::as_const(sources)) {
+        const auto it = m_tiles.constFind(tile);
+        const double across = 1 << tile.z;
+        for (const MapLabel &label : it->labels) {
+            candidates << Candidate{&label, QPointF((tile.x + label.at.x()) / across, (tile.y + label.at.y()) / across)};
+        }
+    }
+    // In an order that does not change as the view moves, so that the same names win
+    std::sort(candidates.begin(), candidates.end(), [](const Candidate &a, const Candidate &b) {
+        if (a.label->priority != b.label->priority) {
+            return a.label->priority > b.label->priority;
+        }
+        if (a.world.y() != b.world.y()) {
+            return a.world.y() < b.world.y();
+        }
+        return a.world.x() < b.world.x();
+    });
+
+    const double size = worldSize();
+    const QRectF seen = boundingRect().adjusted(-128, -64, 128, 64);
+    QList<QRectF> taken;
+    QMultiHash<QString, QPointF> shown;
+    qsizetype used = 0;
+    int uploads = 0;
+    bool more = false;
+    for (const Candidate &candidate : std::as_const(candidates)) {
+        const MapLabel &label = *candidate.label;
+        // The world repeats sideways: the one nearest to the middle
+        const double dx = candidate.world.x() - m_x - std::round(candidate.world.x() - m_x);
+        const QPointF at((m_x + dx) * size - left, candidate.world.y() * size - top);
+        if (!seen.contains(at)) {
+            continue;
+        }
+        const bool covered = std::any_of(label.boxes.cbegin(), label.boxes.cend(), [&](const QRectF &box) {
+            const QRectF there = box.translated(at);
+            return std::any_of(taken.cbegin(), taken.cend(), [&there](const QRectF &other) {
+                return other.intersects(there);
+            });
+        });
+        if (covered) {
+            continue;
+        }
+        // Long streets and rivers come in many pieces, which need not all be named
+        const auto again = shown.equal_range(label.text);
+        if (std::any_of(again.first, again.second, [&at](const QPointF &other) {
+                return QPointF(other - at).manhattanLength() < 260;
+            })) {
+            continue;
+        }
+
+        auto texture = node->labelTextures.value(label.image.cacheKey());
+        if (!texture) {
+            if (uploads >= s_labelUploadsPerFrame) {
+                more = true;
+                continue;
+            }
+            ++uploads;
+            texture = std::make_shared<Texture>();
+            texture->texture.reset(window()->createTextureFromImage(label.image, QQuickWindow::TextureCanUseAtlas));
+            node->labelTextures.insert(label.image.cacheKey(), texture);
+        }
+        texture->usedIn = node->frame;
+        for (const QRectF &box : label.boxes) {
+            taken << box.translated(at);
+        }
+        shown.insert(label.text, at);
+
+        if (used == node->labelNodes.size()) {
+            auto fresh = new QSGSimpleTextureNode;
+            fresh->setFlag(QSGNode::OwnedByParent, false);
+            fresh->setFiltering(QSGTexture::Linear);
+            node->labelNodes << fresh;
+        }
+        QSGSimpleTextureNode *child = node->labelNodes.at(used++);
+        if (child->texture() != texture->texture.get()) {
+            child->setTexture(texture->texture.get());
+        }
+        const QPointF corner = at - label.anchor;
+        child->setRect(QRectF(std::round(corner.x() * ratio) / ratio,
+                              std::round(corner.y() * ratio) / ratio,
+                              label.image.width() / ratio,
+                              label.image.height() / ratio));
+        if (!child->parent()) {
+            node->names.appendChildNode(child);
+        }
+    }
+    while (node->labelNodes.size() > used) {
+        delete node->labelNodes.takeLast();
+    }
+    if (node->labelTextures.size() > 600) {
+        node->labelTextures.removeIf([node](const auto &entry) {
+            return entry.value()->usedIn != node->frame;
+        });
+    }
+    if (more) {
+        QMetaObject::invokeMethod(this, &QQuickItem::update, Qt::QueuedConnection);
+    }
 }
 
 #include "moc_tilemap.cpp"

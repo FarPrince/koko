@@ -14,7 +14,7 @@
 #include "maptiles.h"
 
 /*!
- * A map of OpenStreetMap tiles, with the installed world map wherever those are missing.
+ * A map of OpenStreetMap, with the installed world map wherever that is missing.
  *
  * Moving it only moves pictures the graphics card already has. Tiles are fetched, decoded and drawn
  * in the background. Until they arrive, those of a nearby zoom level stand in for them.
@@ -77,6 +77,7 @@ private:
     struct Loaded {
         State state = State::Loading;
         QImage image;
+        QList<MapLabel> labels; ///< the names that belong to this tile
         qint64 failedAt = 0;
     };
 
@@ -84,16 +85,19 @@ private:
     int tileZoom() const;
     /// Tiles of one zoom level in view. Columns may lie past either edge, as the world repeats.
     QRect tilesInView(int z) const;
-    static MapTile wrapped(bool local, int z, int column, int row);
+    MapTile wrapped(bool local, int z, int column, int row) const;
+    /// The names of the tiles that show, placed where they do not cover each other
+    void updateLabels(QSGNode *parent, double left, double top, double ratio);
     void scheduleRequests();
     void updateRequests();
-    void tileFinished(const MapTile &tile, const QImage &image, bool offline);
+    void tileFinished(const MapTile &tile, const QImage &image, const QList<MapLabel> &labels, bool offline);
     bool has(const MapTile &tile) const;
 
     double m_zoom = 2;
     double m_x = 0.5;
     double m_y = 0.5;
     bool m_offline = false;
+    int m_ratio = 100; ///< device pixel ratio in percent
     int m_scheduledZoom = -1;
     QHash<MapTile, Loaded> m_tiles;
     QTimer m_requestTimer;
