@@ -126,7 +126,8 @@ ZoomArea {
         anchors.fill: root.contentItem
 
         active: Koko.Config.imageViewShowCheckerboard
-        visible: root.loaded
+        // It would show through the picture while that fades in or out
+        visible: root.loaded && !(root.mainWindow?.pageStack.layers.busy ?? false)
         sourceComponent: Image {
 
             readonly property color tileColor: switch (Koko.Config.imageViewBackgroundColor) {
