@@ -8,7 +8,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
-import QtQuick.Effects
+import QtQuick.Window
 
 import org.kde.kirigami as Kirigami
 import org.kde.koko as Koko
@@ -25,15 +25,12 @@ Kirigami.ScrollablePage {
             console.error(component.errorString());
             return;
         }
-        const created = component.createObject(root.mainWindow, {
+        root.mainWindow.pageStack.push(component, {
             personId: personId,
             personName: personName,
             mainWindow: root.mainWindow,
             navigationActions: root.navigationActions
         });
-        if (created) {
-            root.mainWindow.pageStack.layers.push(created);
-        }
     }
 
     title: i18nc("@title", "People")
@@ -103,7 +100,8 @@ Kirigami.ScrollablePage {
         cellWidth: Math.floor(width / root.columns)
         cellHeight: cellWidth + Kirigami.Units.gridUnit * 2.5
         clip: true
-        model: peopleModel
+        // Not before there is a size: every person made for none would be made again
+        model: width > 0 && height > 0 ? peopleModel : null
 
         delegate: Controls.ItemDelegate {
             id: delegate
@@ -242,7 +240,7 @@ Kirigami.ScrollablePage {
 
         ListView {
             implicitHeight: Kirigami.Units.gridUnit * 20
-            model: peopleModel
+            model: mergeDialog.visible ? peopleModel : null
             clip: true
             delegate: Controls.ItemDelegate {
                 id: mergeDelegate
@@ -266,7 +264,7 @@ Kirigami.ScrollablePage {
         }
     }
 
-    // Circular avatar: image masked by a rounded rectangle.
+    // Circular avatar
     component CircleImage: Item {
         id: circle
         property url source
@@ -284,28 +282,19 @@ Kirigami.ScrollablePage {
                 visible: img.status !== Image.Ready
             }
         }
+        // Already round: cutting the circles out here took three more layers for each person
         Image {
             id: img
             anchors.fill: parent
             source: circle.source
-            sourceSize: Qt.size(width * 2, height * 2)
-            fillMode: Image.PreserveAspectCrop
+            sourceSize: Qt.size(width * Screen.devicePixelRatio, height * Screen.devicePixelRatio)
             asynchronous: true
-            visible: false
-        }
-        Rectangle {
-            id: maskShape
-            anchors.fill: parent
-            radius: width / 2
-            visible: false
-            layer.enabled: true
-        }
-        MultiEffect {
-            anchors.fill: parent
-            source: img
-            maskEnabled: true
-            maskSource: maskShape
-            visible: img.status === Image.Ready
+            opacity: status === Image.Ready ? 1 : 0
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Kirigami.Units.longDuration
+                }
+            }
         }
     }
 }

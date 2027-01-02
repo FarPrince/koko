@@ -23,6 +23,13 @@ Item {
 
     readonly property alias grid: pictureGrid
     readonly property int count: pictureGrid.count
+    /// What appears together with the pictures
+    property Item revealed: pictureGrid
+
+    /// Call when the pictures are replaced by other ones
+    function reveal(): void {
+        appearance.start();
+    }
 
     function openMediaViewPage(url: url): void {
         if (!root.mainWindow) {
@@ -50,5 +57,11 @@ Item {
         anchors.fill: parent
         model: proxyModel
         onActivated: (url, row) => root.openMediaViewPage(url)
+    }
+
+    Koko.Reveal {
+        id: appearance
+        target: root.revealed
+        ready: pictureGrid.settled
     }
 }

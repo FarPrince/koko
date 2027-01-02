@@ -42,6 +42,8 @@ Item {
     readonly property bool selectionMode: selectedUrls.length > 0
     readonly property int count: grouper.groups.reduce((sum, group) => sum + group.count, 0)
     readonly property Item view: grid
+    /// The tiles are where they will stay
+    readonly property bool settled: !relayout.running && (bands.length > 0 || count === 0)
 
     /// Emitted when a tile is opened. `row` is the row in `model`.
     signal activated(url url, int row)
@@ -123,18 +125,32 @@ Item {
     }
 
     Component.onCompleted: reload()
-    onRowWidthChanged: relayout.restart()
+    onRowWidthChanged: {
+        if (root.bands.length === 0) {
+            // Nothing on screen yet: no reason to wait
+            Qt.callLater(root.relayoutIfNeeded);
+        } else {
+            relayout.restart();
+        }
+    }
     onTileSizeChanged: relayout.restart()
+    // Later, as the sidebar's width only comes back after this
+    onVisibleChanged: Qt.callLater(root.relayoutIfNeeded)
+
+    // A page covers the whole window when it is open, which also takes the sidebar's width away
+    // from whatever is underneath. Laying out again for that, and again on the way back, made the
+    // pictures jump just as they came back into view.
+    function relayoutIfNeeded(): void {
+        if (root.visible && (root.rowWidth !== root.builtWidth || root.tileSize !== root.builtTileSize)) {
+            root.reload();
+        }
+    }
 
     // Not on every pixel of a window or slider drag
     Timer {
         id: relayout
         interval: 60
-        onTriggered: {
-            if (root.rowWidth !== root.builtWidth || root.tileSize !== root.builtTileSize) {
-                root.reload();
-            }
-        }
+        onTriggered: root.relayoutIfNeeded()
     }
 
     // What the rows on screen were laid out for
@@ -175,6 +191,11 @@ Item {
             }
         }
         return result;
+    }
+
+    /// Shows the first pictures, when the grid is given other ones
+    function showFromTop(): void {
+        grid.positionViewAtBeginning();
     }
 
     // Replacing the model sends a ListView back to the top, so return to the band in view
@@ -321,6 +342,20 @@ Item {
                             }
                         }
                         opacity: tile.selected ? 0.65 : 1
+                        onThumbnailArrived: if (picture.status !== Image.Ready) {
+                            arrival.restart();
+                        }
+                    }
+
+                    // Late pictures fade in instead of popping up
+                    NumberAnimation {
+                        id: arrival
+                        target: tile
+                        property: "opacity"
+                        from: 0.2
+                        to: 1
+                        duration: Kirigami.Units.longDuration
+                        easing.type: Easing.OutCubic
                     }
 
                     Image {
@@ -333,6 +368,9 @@ Item {
                         autoTransform: true
                         onStatusChanged: {
                             if (status === Image.Ready) {
+                                if (!thumbnail.thumbnailReady) {
+                                    arrival.restart();
+                                }
                                 grouper.learnShape(tile.info.url, implicitWidth, implicitHeight);
                             }
                         }

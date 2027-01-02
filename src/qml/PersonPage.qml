@@ -22,6 +22,9 @@ Kirigami.Page {
     title: imagesModel.personName.length > 0 ? imagesModel.personName : (personName.length > 0 ? personName : i18nc("@title", "Unnamed person"))
 
     padding: 0
+    // The same background as the other pages, so that it does not change between them
+    Kirigami.Theme.colorSet: Kirigami.Theme.View
+    Kirigami.Theme.inherit: false
 
     actions: [
         Kirigami.Action {

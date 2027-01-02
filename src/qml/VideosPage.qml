@@ -20,6 +20,9 @@ Kirigami.Page {
 
     title: i18nc("@title", "Videos")
     padding: 0
+    // The same background as the other pages, so that it does not change between them
+    Kirigami.Theme.colorSet: Kirigami.Theme.View
+    Kirigami.Theme.inherit: false
 
     Koko.GalleryAllImagesModel {
         id: videos
