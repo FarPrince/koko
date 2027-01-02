@@ -18,6 +18,9 @@ class ThumbnailManager : public QObject
     QML_SINGLETON
     QML_ELEMENT
 
+    // Whether any thumbnail asked for is still to come
+    Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
+
 public:
     static ThumbnailManager *instance();
 
@@ -25,10 +28,13 @@ public:
 
     void requestThumbnail(ThumbnailItem *item, const KFileItem &fileItem, const QSize &size);
 
+    bool busy() const;
+
     Q_INVOKABLE void dropThumbnail(const QUrl &imageUrl);
     Q_INVOKABLE void dropThumbnails();
 
 Q_SIGNALS:
+    void busyChanged();
     void droppedThumbnail(const QUrl &url);
     void droppedThumbnails();
 
@@ -57,12 +63,14 @@ private:
         KIO::PreviewJob *previewJob;
     };
 
+    void updateBusy();
     void sortQueueLater();
     void generateLater();
     void sortQueue();
     void generate();
     void finishJob(KIO::PreviewJob *job, std::optional<QImage> image);
 
+    bool m_busy = false;
     bool m_sortQueued = false;
     bool m_generateQueued = false;
 

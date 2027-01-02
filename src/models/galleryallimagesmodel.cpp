@@ -18,6 +18,7 @@
 GalleryAllImagesModel::GalleryAllImagesModel(QObject *parent)
     : AbstractGalleryModel(parent)
 {
+    library(); // first, see there
     connect(ImageStorage::instance(), &ImageStorage::storageModified, this, &GalleryAllImagesModel::populate);
     populate();
 }
@@ -83,9 +84,21 @@ int GalleryAllImagesModel::rowCount(const QModelIndex &parent) const
     return parent.isValid() ? 0 : m_entries.size();
 }
 
-void GalleryAllImagesModel::populate()
+// Reading the library takes a while, and the Pictures and Videos pages show the same one
+const QList<GalleryAllImagesModel::Entry> &GalleryAllImagesModel::library()
 {
-    QList<Entry> entries;
+    static QList<Entry> entries;
+    static bool valid = false;
+    // Made before any model listens, so it is out of date before a model asks again
+    static const auto connection = connect(ImageStorage::instance(), &ImageStorage::storageModified, ImageStorage::instance(), [] {
+        valid = false;
+    });
+    Q_UNUSED(connection)
+    if (valid) {
+        return entries;
+    }
+    valid = true;
+    entries.clear();
 
     QSqlQuery query;
     query.prepare(QStringLiteral("SELECT files.url, files.dateTime, files.favorite, locations.city, locations.state, locations.country "
@@ -93,15 +106,21 @@ void GalleryAllImagesModel::populate()
                                  "ORDER BY files.dateTime DESC"));
     if (query.exec()) {
         const QMimeDatabase mimeTypes;
+        QHash<QString, bool> videoSuffixes;
         while (query.next()) {
-            // By name only: opening every file to sniff it would be slow
-            if (m_videosOnly && !mimeTypes.mimeTypeForFile(query.value(0).toString(), QMimeDatabase::MatchExtension).name().startsWith(QLatin1String("video/"))) {
-                continue;
-            }
+            const QString path = query.value(0).toString();
             Entry entry;
-            entry.fileItem = KFileItem(QUrl(QStringLiteral("file://") + query.value(0).toString()));
+            entry.fileItem = KFileItem(QUrl(QStringLiteral("file://") + path));
             entry.dateTime = QDateTime::fromString(query.value(1).toString(), Qt::ISODate);
             entry.favorite = query.value(2).toInt() != 0;
+
+            // By name only: opening every file to sniff it would be slow
+            const QString suffix = path.mid(path.lastIndexOf(QLatin1Char('.')) + 1);
+            auto video = videoSuffixes.constFind(suffix);
+            if (video == videoSuffixes.constEnd()) {
+                video = videoSuffixes.insert(suffix, mimeTypes.mimeTypeForFile(path, QMimeDatabase::MatchExtension).name().startsWith(QLatin1String("video/")));
+            }
+            entry.video = *video;
 
             const QString city = query.value(3).toString();
             const QString state = query.value(4).toString();
@@ -114,6 +133,17 @@ void GalleryAllImagesModel::populate()
             }
             entries << entry;
         }
+    }
+    return entries;
+}
+
+void GalleryAllImagesModel::populate()
+{
+    QList<Entry> entries = library();
+    if (m_videosOnly) {
+        entries.removeIf([](const Entry &entry) {
+            return !entry.video;
+        });
     }
 
     beginResetModel();

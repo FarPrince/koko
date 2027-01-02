@@ -12,6 +12,7 @@
 #include <QFileInfo>
 #include <QHash>
 #include <QSet>
+#include <QSqlQuery>
 #include <QVariantMap>
 
 #include "imagestorage.h"
@@ -31,6 +32,7 @@ QString parentPathOf(const QString &path)
 GalleryFolderTreeModel::GalleryFolderTreeModel(QObject *parent)
     : QAbstractListModel(parent)
 {
+    tree(); // first, see there
     connect(ImageStorage::instance(), &ImageStorage::storageModified, this, &GalleryFolderTreeModel::rebuild);
     // Adding a folder whose pictures are already indexed changes only where the tree starts
     connect(Config::self(), &Config::AddedFoldersChanged, this, &GalleryFolderTreeModel::rebuild);
@@ -174,23 +176,47 @@ int GalleryFolderTreeModel::rowCount(const QModelIndex &parent) const
     return parent.isValid() ? 0 : m_visible.size();
 }
 
-void GalleryFolderTreeModel::rebuild()
+const GalleryFolderTreeModel::Tree &GalleryFolderTreeModel::tree()
 {
+    static Tree result;
+    static bool valid = false;
+    // Made before any model listens, so it is out of date before a model asks again
+    static const bool listening = [] {
+        const auto invalidate = [] {
+            valid = false;
+        };
+        connect(ImageStorage::instance(), &ImageStorage::storageModified, ImageStorage::instance(), invalidate);
+        connect(Config::self(), &Config::AddedFoldersChanged, Config::self(), invalidate);
+        connect(Config::self(), &Config::RemovedFoldersChanged, Config::self(), invalidate);
+        return true;
+    }();
+    Q_UNUSED(listening)
+    if (valid) {
+        return result;
+    }
+    valid = true;
+
     QHash<QString, Folder> folders;
     QHash<QString, QStringList> filesByFolder;
+    QHash<QString, QString> tops; // by folder
 
     const QStringList roots = Library::roots();
     const QStringList removed = Config::self()->removedFolders();
 
-    const KFileItemList items = ImageStorage::instance()->imagesForAll();
-    for (const KFileItem &item : items) {
-        const QString file = item.localPath();
+    QSqlQuery query;
+    query.exec(u"SELECT DISTINCT url FROM files"_s);
+    while (query.next()) {
+        const QString file = query.value(0).toString();
+        const QString dir = parentPathOf(file);
         // The tree starts at the added folders themselves, never at their parents
-        const QString top = file.isEmpty() ? QString() : LibraryPaths::topFolder(file, roots, removed);
+        auto topOf = tops.constFind(dir);
+        if (topOf == tops.constEnd()) {
+            topOf = tops.insert(dir, LibraryPaths::topFolder(file, roots, removed));
+        }
+        const QString top = *topOf;
         if (top.isEmpty()) {
             continue;
         }
-        const QString dir = parentPathOf(file);
         filesByFolder[dir] << file;
 
         const QString boundary = parentPathOf(top);
@@ -249,9 +275,18 @@ void GalleryFolderTreeModel::rebuild()
         return sa.size() < sb.size();
     });
 
+    result.folders = sorted;
+    result.filesByFolder = filesByFolder;
+    return result;
+}
+
+void GalleryFolderTreeModel::rebuild()
+{
+    const Tree &current = tree();
+
     beginResetModel();
-    m_all = sorted;
-    m_filesByFolder = filesByFolder;
+    m_all = current.folders;
+    m_filesByFolder = current.filesByFolder;
     m_visible.clear();
     const QString parentPath = QDir::cleanPath(m_parentFolder.toLocalFile());
     for (int i = 0; i < m_all.size(); ++i) {

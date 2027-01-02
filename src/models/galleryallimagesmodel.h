@@ -64,7 +64,9 @@ private:
         QDateTime dateTime;
         QString place;
         bool favorite = false;
+        bool video = false;
     };
+    static const QList<Entry> &library();
 
     void populate();
 
