@@ -11,13 +11,15 @@
 #include <QImage>
 #include <QList>
 #include <QMutex>
-#include <QPainterPath>
+#include <QRectF>
 #include <QString>
+
+#include <memory>
 
 /*!
  * Draws map tiles from a PMTiles archive of Protomaps basemap vector tiles (Mapbox Vector Tile
  * format). Only what a country level map needs: land, water, borders, main roads and place names.
- * Safe to call from several threads.
+ * Safe to call from several threads, which then draw at the same time.
  */
 class VectorMap
 {
@@ -54,8 +56,13 @@ private:
             Highway,
             Road,
         };
+        struct Line {
+            QList<QPointF> points; // in tile units, 0 to 1
+            bool closed = false;
+        };
         Kind kind;
-        QPainterPath path; // in tile units, 0 to 1
+        QList<Line> lines;
+        QRectF bounds;
     };
     struct Tile {
         QList<Shape> shapes;
@@ -65,13 +72,13 @@ private:
     QByteArray read(quint64 offset, quint64 length);
     QList<Entry> directory(const QByteArray &packed) const;
     QByteArray tileData(int z, int x, int y);
-    const Tile *tile(int z, int x, int y);
+    std::shared_ptr<const Tile> tile(int z, int x, int y);
     static Tile decode(const QByteArray &data);
 
-    QMutex m_mutex;
+    QMutex m_mutex; // for the file and the tiles read from it, not for drawing
     QFile m_file;
     QList<Entry> m_root;
-    QCache<quint64, Tile> m_tiles{128};
+    QCache<quint64, std::shared_ptr<const Tile>> m_tiles{128};
     quint64 m_leafOffset = 0;
     quint64 m_dataOffset = 0;
     int m_maxZoom = 0;

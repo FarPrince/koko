@@ -14,7 +14,7 @@ jobs:
       - name: Install dependencies
         run: |
           pacman -Syu --noconfirm --needed base-devel git cmake ninja extra-cmake-modules \
-            qt6-base qt6-declarative qt6-location qt6-positioning qt6-multimedia qt6-svg qt6-5compat \
+            qt6-base qt6-declarative qt6-positioning qt6-multimedia qt6-svg qt6-5compat \
             kirigami ki18n kio kfilemetadata kconfig kconfigwidgets kcoreaddons kcrash knotifications \
             kdbusaddons kguiaddons purpose kirigami-addons kquickimageeditor kdeclarative exiv2 opencv \
             akonadi kcontacts kwidgetsaddons kitemviews kitemmodels kservice kcolorscheme kiconthemes kxmlgui qt6-tools

@@ -20,7 +20,6 @@ BuildRequires:  qt6-qtbase-private-devel
 BuildRequires:  cmake(Qt6Quick)
 BuildRequires:  cmake(Qt6Svg)
 BuildRequires:  cmake(Qt6Positioning)
-BuildRequires:  cmake(Qt6Location)
 BuildRequires:  cmake(Qt6QuickControls2)
 BuildRequires:  cmake(KF6I18n)
 BuildRequires:  cmake(KF6Declarative)
@@ -48,7 +47,6 @@ BuildRequires:  xcb-util-devel
 
 # OpenCV's libraries are picked up automatically from the linked binary. These are the
 # QML modules and plugins loaded at run time.
-Requires:       qt6-qtlocation
 Requires:       qt6-qtmultimedia
 Requires:       kf6-kirigami
 Requires:       kf6-kirigami-addons

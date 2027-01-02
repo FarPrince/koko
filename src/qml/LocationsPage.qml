@@ -7,8 +7,6 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
-import QtLocation
-import QtPositioning
 
 import org.kde.kirigami as Kirigami
 import org.kde.koko as Koko
@@ -53,8 +51,7 @@ Kirigami.Page {
         page.selectedName = name;
         page.selectedUrls = urls;
         if (zoomTo > 0) {
-            map.center = QtPositioning.coordinate(latitude, longitude);
-            map.zoomLevel = Math.max(map.zoomLevel, zoomTo);
+            map.show(latitude, longitude, Math.max(map.zoomLevel, zoomTo));
         }
     }
 
@@ -63,18 +60,15 @@ Kirigami.Page {
         page.selectedName = "";
     }
 
-    // Zoom first: at a wide zoom the map limits how far north or south it can be centred
     function showStart(): void {
         if (page.hasStart) {
-            map.zoomLevel = 13;
-            map.center = QtPositioning.coordinate(page.startLatitude, page.startLongitude);
+            map.show(page.startLatitude, page.startLongitude, 13);
         } else {
             page.fitAll();
         }
     }
 
-    // Fit once, when the pictures first arrive. The model reports again every time it regroups
-    // for a new zoom level, and fitting then would undo the zoom.
+    // Fit once, when the pictures first arrive
     property bool fitted: false
 
     function fitOnLoad(): void {
@@ -85,7 +79,7 @@ Kirigami.Page {
 
     function fitAll(): void {
         const b = pins.bounds();
-        if (!map.mapReady || !b.valid) {
+        if (!b.valid) {
             return;
         }
         // The layout first hands the map a sliver, which says nothing about the room there will be
@@ -97,16 +91,13 @@ Kirigami.Page {
         page.fitted = true;
         const zoomLon = Math.log(360 * map.width / 256 / lonSpan) / Math.LN2;
         const zoomLat = Math.log(180 * map.height / 256 / latSpan) / Math.LN2;
-        // Zoom first, as in showStart
-        map.zoomLevel = Math.max(1, Math.min(14, Math.floor(Math.min(zoomLon, zoomLat))));
-        map.center = QtPositioning.coordinate((b.minLatitude + b.maxLatitude) / 2, (b.minLongitude + b.maxLongitude) / 2);
+        map.show((b.minLatitude + b.maxLatitude) / 2, (b.minLongitude + b.maxLongitude) / 2, Math.min(14, Math.floor(Math.min(zoomLon, zoomLat))));
     }
 
-    // One row per pin, regrouped as the map zoom changes
+    // One row per pin in view, regrouped as the map zoom changes
     Koko.GalleryPlacesModel {
         id: pins
         grouping: Koko.GalleryPlacesModel.Clusters
-        clusterZoom: map.zoomLevel
         onPhotoCountChanged: Qt.callLater(page.fitOnLoad)
     }
 
@@ -122,38 +113,6 @@ Kirigami.Page {
         urls: page.selectedUrls
     }
 
-    Plugin {
-        id: osmPlugin
-        name: "osm"
-
-        PluginParameter {
-            name: "osm.useragent"
-            value: "Koko"
-        }
-        PluginParameter {
-            name: "osm.mapping.providersrepository.disabled"
-            value: true
-        }
-        // Keep tiles already seen, on disk and in memory, so zooming back is instant
-        PluginParameter {
-            name: "osm.mapping.cache.disk.size"
-            value: 524288000 // 500 MiB
-        }
-        PluginParameter {
-            name: "osm.mapping.cache.memory.size"
-            value: 67108864 // 64 MiB
-        }
-        PluginParameter {
-            name: "osm.mapping.cache.texture.size"
-            value: 67108864
-        }
-        // OpenStreetMap's tile policy does not allow fetching ahead, and it delays what is visible
-        PluginParameter {
-            name: "osm.mapping.prefetching_style"
-            value: "NoPrefetching"
-        }
-    }
-
     GridLayout {
         anchors.fill: parent
         columns: page.expanded ? 3 : 1
@@ -166,119 +125,105 @@ Kirigami.Page {
             Layout.fillHeight: true
             Layout.minimumHeight: Kirigami.Units.gridUnit * 12
 
-            WorldBackground {
-                anchors.fill: parent
-                map: map
-            }
-
-            Map {
+            GalleryMap {
                 id: map
                 anchors.fill: parent
-                // Where tiles have not arrived, the world map underneath shows through
-                color: "transparent"
-                plugin: osmPlugin
-                center: QtPositioning.coordinate(20, 0)
-                zoomLevel: 2
-                // The list follows the map, once it has stopped moving
-                onCenterChanged: placeSorter.restart()
-                onZoomLevelChanged: placeSorter.restart()
 
+                function showPins(): void {
+                    pins.setView(zoomLevel, centerX, centerY, width, height);
+                }
+
+                onCameraChanged: {
+                    showPins();
+                    placeSorter.restart();
+                }
+                // The pictures can be there before the map has a size
+                onWidthChanged: Qt.callLater(resized)
+                onHeightChanged: Qt.callLater(resized)
+                Component.onCompleted: page.showStart()
+
+                function resized(): void {
+                    page.fitOnLoad();
+                    showPins();
+                }
+
+                // The list follows the map, once it has stopped moving
                 Timer {
                     id: placeSorter
                     interval: 250
-                    onTriggered: places.sortFrom(map.center.latitude, map.center.longitude)
-                }
-                minimumZoomLevel: 1
-                maximumZoomLevel: 19
-                Component.onCompleted: Qt.callLater(page.showStart)
-                // The pictures can be there before the map is ready for them, or has a size. A zoom
-                // set that early does not stick.
-                onMapReadyChanged: Qt.callLater(page.showStart)
-                onWidthChanged: Qt.callLater(page.fitOnLoad)
-                onHeightChanged: Qt.callLater(page.fitOnLoad)
-
-                DragHandler {
-                    target: null
-                    onTranslationChanged: delta => map.pan(-delta.x, -delta.y)
-                }
-                WheelHandler {
-                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                    rotationScale: 1 / 120
-                    property: "zoomLevel"
-                }
-                PinchHandler {
-                    target: null
-                    onScaleChanged: delta => map.zoomLevel += Math.log(delta) / Math.LN2
+                    onTriggered: places.sortFrom(map.centerLatitude(), map.centerLongitude())
                 }
 
-                MapItemView {
+                Repeater {
                     model: pins
 
-                    delegate: MapQuickItem {
+                    delegate: Item {
                         id: pin
 
+                        required property int index
                         required property string name
                         required property real latitude
                         required property real longitude
                         required property int count
                         required property var previewItem
-                        required property var urls
 
-                        coordinate: QtPositioning.coordinate(latitude, longitude)
-                        anchorPoint: Qt.point(Kirigami.Units.gridUnit * 2, Kirigami.Units.gridUnit * 4.5)
-                        zoomLevel: 0
+                        readonly property point world: map.toWorld(latitude, longitude)
+                        // The world repeats sideways: the one nearest to the middle
+                        readonly property real offset: world.x - map.centerX - Math.round(world.x - map.centerX)
 
-                        sourceItem: Item {
+                        // The tip of the pointer is on the spot
+                        x: Math.round(map.width / 2 + offset * map.worldSize - width / 2)
+                        y: Math.round(map.height / 2 + (world.y - map.centerY) * map.worldSize - height)
+                        width: Kirigami.Units.gridUnit * 4
+                        height: Kirigami.Units.gridUnit * 4.5
+
+                        // Pointer tip
+                        Rectangle {
+                            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
+                            width: Kirigami.Units.gridUnit * 0.7
+                            height: width
+                            rotation: 45
+                            color: Kirigami.Theme.highlightColor
+                        }
+
+                        Rectangle {
+                            id: frame
                             width: Kirigami.Units.gridUnit * 4
-                            height: Kirigami.Units.gridUnit * 4.5
+                            height: width
+                            color: Kirigami.Theme.highlightColor
 
-                            // Pointer tip
-                            Rectangle {
-                                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
-                                width: Kirigami.Units.gridUnit * 0.7
-                                height: width
-                                rotation: 45
-                                color: Kirigami.Theme.highlightColor
+                            // The saved thumbnail: decoding the full picture again for
+                            // every zoom level made zooming slow and left markers grey
+                            KokoThumbnails.ThumbnailItem {
+                                anchors { fill: parent; margins: 3 }
+                                fileItem: pin.previewItem
+                                priority: 0
                             }
+                        }
 
-                            Rectangle {
-                                id: frame
-                                width: Kirigami.Units.gridUnit * 4
-                                height: width
-                                color: Kirigami.Theme.highlightColor
+                        // Count badge
+                        Rectangle {
+                            visible: pin.count > 1
+                            anchors { right: frame.right; top: frame.top; margins: -Kirigami.Units.smallSpacing }
+                            height: Kirigami.Units.gridUnit * 1.4
+                            width: Math.max(height, badgeLabel.implicitWidth + Kirigami.Units.largeSpacing)
+                            radius: height / 2
+                            color: Kirigami.Theme.negativeBackgroundColor
+                            border.color: Kirigami.Theme.backgroundColor
 
-                                // The saved thumbnail: decoding the full picture again for
-                                // every zoom level made zooming slow and left markers grey
-                                KokoThumbnails.ThumbnailItem {
-                                    anchors { fill: parent; margins: 3 }
-                                    fileItem: pin.previewItem
-                                    priority: 0
-                                }
+                            Text {
+                                id: badgeLabel
+                                anchors.centerIn: parent
+                                text: pin.count
+                                font.family: Kirigami.Theme.smallFont.family
+                                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                font.bold: true
+                                color: Kirigami.Theme.negativeTextColor
                             }
+                        }
 
-                            // Count badge
-                            Rectangle {
-                                visible: pin.count > 1
-                                anchors { right: frame.right; top: frame.top; margins: -Kirigami.Units.smallSpacing }
-                                height: Kirigami.Units.gridUnit * 1.4
-                                width: Math.max(height, badgeLabel.implicitWidth + Kirigami.Units.largeSpacing)
-                                radius: height / 2
-                                color: Kirigami.Theme.negativeBackgroundColor
-                                border.color: Kirigami.Theme.backgroundColor
-
-                                Controls.Label {
-                                    id: badgeLabel
-                                    anchors.centerIn: parent
-                                    text: pin.count
-                                    font.bold: true
-                                    font.pointSize: Kirigami.Theme.smallFont.pointSize
-                                    color: Kirigami.Theme.negativeTextColor
-                                }
-                            }
-
-                            TapHandler {
-                                onTapped: page.select(pin.name, pin.urls, pin.latitude, pin.longitude, 0)
-                            }
+                        TapHandler {
+                            onTapped: page.select(pin.name, pins.urls(pin.index), pin.latitude, pin.longitude, 0)
                         }
                     }
                 }
@@ -302,13 +247,13 @@ Kirigami.Page {
 
                 Controls.RoundButton {
                     icon.name: "zoom-in-symbolic"
-                    onClicked: map.zoomLevel += 1
+                    onClicked: map.zoomBy(1)
                     Controls.ToolTip.text: i18nc("@info:tooltip", "Zoom in")
                     Controls.ToolTip.visible: hovered
                 }
                 Controls.RoundButton {
                     icon.name: "zoom-out-symbolic"
-                    onClicked: map.zoomLevel -= 1
+                    onClicked: map.zoomBy(-1)
                     Controls.ToolTip.text: i18nc("@info:tooltip", "Zoom out")
                     Controls.ToolTip.visible: hovered
                 }
@@ -395,9 +340,9 @@ Kirigami.Page {
                             required property string name
                             required property real latitude
                             required property real longitude
+                            required property int index
                             required property int count
                             required property var previewItem
-                            required property var urls
 
                             width: ListView.view.width
 
@@ -434,7 +379,7 @@ Kirigami.Page {
                                 }
                             }
 
-                            onClicked: page.select(name, urls, latitude, longitude, 10)
+                            onClicked: page.select(name, places.urls(index), latitude, longitude, 10)
                         }
 
                         Kirigami.PlaceholderMessage {

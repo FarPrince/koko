@@ -221,6 +221,9 @@ void GeoPhotoIndex::rebuildPhotos()
         photo.path = path;
         photo.latitude = pos.latitude;
         photo.longitude = pos.longitude;
+        const double radians = std::clamp(pos.latitude, -85.05112878, 85.05112878) * M_PI / 180;
+        photo.x = (pos.longitude + 180) / 360;
+        photo.y = (1 - std::asinh(std::tan(radians)) / M_PI) / 2;
         photo.place = m_placeNames.value(path);
         m_photos << photo;
     }
@@ -232,7 +235,10 @@ void GeoPhotoIndex::rebuildPhotos()
 GalleryPlacesModel::GalleryPlacesModel(QObject *parent)
     : QAbstractListModel(parent)
 {
-    connect(GeoPhotoIndex::instance(), &GeoPhotoIndex::changed, this, &GalleryPlacesModel::rebuild);
+    connect(GeoPhotoIndex::instance(), &GeoPhotoIndex::changed, this, [this] {
+        rebuild();
+        Q_EMIT photoCountChanged();
+    });
     connect(GeoPhotoIndex::instance(), &GeoPhotoIndex::busyChanged, this, &GalleryPlacesModel::busyChanged);
     rebuild();
 }
@@ -252,23 +258,24 @@ void GalleryPlacesModel::setGrouping(Grouping grouping)
     Q_EMIT groupingChanged();
 }
 
-double GalleryPlacesModel::clusterZoom() const
+void GalleryPlacesModel::setView(double zoom, double centerX, double centerY, double width, double height)
 {
-    return m_zoom;
-}
-
-void GalleryPlacesModel::setClusterZoom(double zoom)
-{
-    // Rebuild only when crossing to another whole zoom level
-    const bool needsRebuild = std::floor(zoom) != std::floor(m_zoom);
-    if (qFuzzyCompare(1.0 + zoom, 1.0 + m_zoom)) {
+    if (!(width > 0) || !(height > 0)) {
         return;
     }
-    m_zoom = zoom;
-    if (needsRebuild && m_grouping == Clusters) {
-        rebuild();
+    const double worldSize = 256 * std::exp2(zoom);
+    m_view = QRectF(centerX - width / 2 / worldSize, centerY - height / 2 / worldSize, width / worldSize, height / worldSize);
+
+    const int level = int(std::floor(zoom));
+    if (level != m_zoom) {
+        m_zoom = level;
+        if (m_grouping == Clusters) {
+            buildClusters();
+            showClustersInView();
+        }
+    } else if (m_grouping == Clusters && !m_covered.contains(m_view)) {
+        showClustersInView();
     }
-    Q_EMIT clusterZoomChanged();
 }
 
 int GalleryPlacesModel::photoCount() const
@@ -312,7 +319,6 @@ QHash<int, QByteArray> GalleryPlacesModel::roleNames() const
     roles[LongitudeRole] = "longitude";
     roles[CountRole] = "count";
     roles[PreviewRole] = "previewItem";
-    roles[UrlsRole] = "urls";
     return roles;
 }
 
@@ -332,20 +338,26 @@ QVariant GalleryPlacesModel::data(const QModelIndex &index, int role) const
     case LongitudeRole:
         return entry.longitude;
     case CountRole:
-        return entry.paths.size();
+        return int(entry.photos.size());
     case PreviewRole:
-        return QVariant::fromValue(KFileItem(QUrl::fromLocalFile(entry.paths.first())));
-    case UrlsRole: {
-        QList<QUrl> urls;
-        urls.reserve(entry.paths.size());
-        for (const QString &path : entry.paths) {
-            urls << QUrl::fromLocalFile(path);
-        }
-        return QVariant::fromValue(urls);
-    }
+        return QVariant::fromValue(KFileItem(QUrl::fromLocalFile(entry.firstPath)));
     default:
         return {};
     }
+}
+
+QList<QUrl> GalleryPlacesModel::urls(int row) const
+{
+    QList<QUrl> urls;
+    if (row < 0 || row >= m_entries.size()) {
+        return urls;
+    }
+    const auto &photos = GeoPhotoIndex::instance()->photos();
+    urls.reserve(m_entries.at(row).photos.size());
+    for (const int photo : m_entries.at(row).photos) {
+        urls << QUrl::fromLocalFile(photos.at(photo).path);
+    }
+    return urls;
 }
 
 int GalleryPlacesModel::rowCount(const QModelIndex &parent) const
@@ -370,10 +382,10 @@ void GalleryPlacesModel::update(const QList<Entry> &entries)
     // A pin is known by the picture it shows
     QHash<QString, qsizetype> wanted;
     for (qsizetype i = 0; i < entries.size(); ++i) {
-        wanted.insert(entries.at(i).paths.first(), i);
+        wanted.insert(entries.at(i).firstPath, i);
     }
     for (int row = m_entries.size() - 1; row >= 0; --row) {
-        const auto it = wanted.constFind(m_entries.at(row).paths.first());
+        const auto it = wanted.constFind(m_entries.at(row).firstPath);
         if (it == wanted.constEnd()) {
             beginRemoveRows({}, row, row);
             m_entries.removeAt(row);
@@ -383,7 +395,7 @@ void GalleryPlacesModel::update(const QList<Entry> &entries)
         const Entry &entry = entries.at(it.value());
         if (!(m_entries.at(row) == entry)) {
             m_entries[row] = entry;
-            Q_EMIT dataChanged(index(row), index(row), {NameRole, LatitudeRole, LongitudeRole, CountRole, UrlsRole});
+            Q_EMIT dataChanged(index(row), index(row), {NameRole, LatitudeRole, LongitudeRole, CountRole});
         }
         wanted.erase(it);
     }
@@ -401,63 +413,100 @@ void GalleryPlacesModel::update(const QList<Entry> &entries)
 
 void GalleryPlacesModel::rebuild()
 {
-    struct Accum {
-        double latSum = 0;
-        double lonSum = 0;
-        QStringList paths;
-        QHash<QString, int> names;
-    };
+    if (m_grouping == Clusters) {
+        buildClusters();
+        showClustersInView();
+        return;
+    }
 
     const auto &photos = GeoPhotoIndex::instance()->photos();
-    QHash<QString, Accum> groups;
-
-    // Grid cell size in degrees: about 96 device independent pixels on a 256 pixel tile map
-    const double cell = 360.0 / std::pow(2.0, std::floor(m_zoom)) * (96.0 / 256.0);
-
-    for (const auto &photo : photos) {
-        QString key;
-        if (m_grouping == Clusters) {
-            key = QString::number(std::floor(photo.latitude / cell)) + u':' + QString::number(std::floor(photo.longitude / cell));
-        } else if (!photo.place.isEmpty()) {
-            key = photo.place;
-        } else {
-            key = i18nc("@item:inlistbox Place name from rounded coordinates, %1 latitude %2 longitude", "%1°, %2°", QString::number(photo.latitude, 'f', 1), QString::number(photo.longitude, 'f', 1));
-        }
-
-        Accum &acc = groups[key];
-        acc.latSum += photo.latitude;
-        acc.lonSum += photo.longitude;
-        acc.paths << photo.path;
-        if (!photo.place.isEmpty()) {
-            acc.names[photo.place]++;
-        }
+    QHash<QString, QList<int>> groups;
+    for (int i = 0; i < photos.size(); ++i) {
+        const auto &photo = photos.at(i);
+        groups[!photo.place.isEmpty() ? photo.place
+                                      : i18nc("@item:inlistbox Place name from rounded coordinates, %1 latitude %2 longitude",
+                                              "%1°, %2°",
+                                              QString::number(photo.latitude, 'f', 1),
+                                              QString::number(photo.longitude, 'f', 1))]
+            << i;
     }
 
     QList<Entry> entries;
     entries.reserve(groups.size());
-    for (auto it = groups.constBegin(); it != groups.constEnd(); ++it) {
+    for (auto it = groups.cbegin(); it != groups.cend(); ++it) {
         Entry entry;
-        entry.paths = it->paths;
-        entry.latitude = it->latSum / it->paths.size();
-        entry.longitude = it->lonSum / it->paths.size();
+        entry.name = it.key();
+        entry.photos = it.value();
+        entry.firstPath = photos.at(entry.photos.first()).path;
+        for (const int photo : std::as_const(entry.photos)) {
+            entry.latitude += photos.at(photo).latitude / entry.photos.size();
+            entry.longitude += photos.at(photo).longitude / entry.photos.size();
+        }
+        entries << entry;
+    }
+    sortEntries(entries);
+    update(entries);
+}
 
-        if (m_grouping == Places) {
-            entry.name = it.key();
-        } else {
-            int best = 0;
-            for (auto n = it->names.constBegin(); n != it->names.constEnd(); ++n) {
-                if (n.value() > best) {
-                    best = n.value();
-                    entry.name = n.key();
-                }
+void GalleryPlacesModel::buildClusters()
+{
+    m_clusters.clear();
+    const auto &photos = GeoPhotoIndex::instance()->photos();
+
+    // Squares of about 96 device independent pixels
+    const double cells = std::exp2(m_zoom) * 256.0 / 96.0;
+    QHash<std::pair<int, int>, int> clusterAt;
+    for (int i = 0; i < photos.size(); ++i) {
+        const auto &photo = photos.at(i);
+        const std::pair cell(int(photo.x * cells), int(photo.y * cells));
+        auto it = clusterAt.constFind(cell);
+        if (it == clusterAt.cend()) {
+            it = clusterAt.insert(cell, int(m_clusters.size()));
+            m_clusters << Cluster();
+        }
+        Cluster &cluster = m_clusters[it.value()];
+        cluster.x += photo.x;
+        cluster.y += photo.y;
+        cluster.photos << i;
+    }
+    for (Cluster &cluster : m_clusters) {
+        cluster.x /= cluster.photos.size();
+        cluster.y /= cluster.photos.size();
+    }
+}
+
+void GalleryPlacesModel::showClustersInView()
+{
+    // Half a screen more on each side, so that a short drag finds the pins there
+    m_covered = m_view.adjusted(-m_view.width() / 2, -m_view.height() / 2, m_view.width() / 2, m_view.height() / 2);
+
+    const auto &photos = GeoPhotoIndex::instance()->photos();
+    QList<Entry> entries;
+    for (const Cluster &cluster : std::as_const(m_clusters)) {
+        // The world repeats sideways
+        const double x = cluster.x - std::floor(cluster.x - m_covered.left());
+        if (x > m_covered.right() || cluster.y < m_covered.top() || cluster.y > m_covered.bottom()) {
+            continue;
+        }
+        Entry entry;
+        entry.photos = cluster.photos;
+        entry.firstPath = photos.at(cluster.photos.first()).path;
+        entry.latitude = std::atan(std::sinh(M_PI * (1 - 2 * cluster.y))) * 180 / M_PI;
+        entry.longitude = cluster.x * 360 - 180;
+
+        QHash<QString, int> names;
+        int best = 0;
+        for (const int photo : cluster.photos) {
+            const QString &place = photos.at(photo).place;
+            if (!place.isEmpty() && ++names[place] > best) {
+                best = names.value(place);
+                entry.name = place;
             }
         }
         entries << entry;
     }
-
     sortEntries(entries);
     update(entries);
-    Q_EMIT photoCountChanged();
 }
 
 void GalleryPlacesModel::sortEntries(QList<Entry> &entries) const
@@ -473,7 +522,7 @@ void GalleryPlacesModel::sortEntries(QList<Entry> &entries) const
     };
     std::sort(entries.begin(), entries.end(), [this, &distance](const Entry &a, const Entry &b) {
         if (m_grouping == Clusters) {
-            return a.paths.size() > b.paths.size();
+            return a.photos.size() > b.photos.size();
         }
         if (m_hasOrigin) {
             return distance(a) < distance(b);

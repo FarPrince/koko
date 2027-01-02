@@ -10,6 +10,7 @@
 #include <QHash>
 #include <QList>
 #include <QObject>
+#include <QRectF>
 #include <QString>
 #include <QThread>
 #include <QUrl>
@@ -29,6 +30,9 @@ public:
         QString path;
         double latitude = 0;
         double longitude = 0;
+        // Web Mercator: the world is a square from 0,0 (north west) to 1,1
+        double x = 0;
+        double y = 0;
         QString place;
     };
 
@@ -73,13 +77,12 @@ class GalleryPlacesModel : public QAbstractListModel
     QML_ELEMENT
 
     Q_PROPERTY(Grouping grouping READ grouping WRITE setGrouping NOTIFY groupingChanged)
-    Q_PROPERTY(double clusterZoom READ clusterZoom WRITE setClusterZoom NOTIFY clusterZoomChanged)
     Q_PROPERTY(int photoCount READ photoCount NOTIFY photoCountChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
 
 public:
     enum Grouping {
-        Clusters, //!< Grid cells depending on clusterZoom
+        Clusters, //!< Grid cells of the zoom level given to setView(), only those in view
         Places, //!< One entry per place name
     };
     Q_ENUM(Grouping)
@@ -90,7 +93,6 @@ public:
         LongitudeRole,
         CountRole,
         PreviewRole, // KFileItem
-        UrlsRole, // QList<QUrl>
     };
     Q_ENUM(Roles)
 
@@ -99,8 +101,12 @@ public:
     Grouping grouping() const;
     void setGrouping(Grouping grouping);
 
-    double clusterZoom() const;
-    void setClusterZoom(double zoom);
+    //! What the map shows: the centre in world units (see GeoPhotoIndex::Photo) and the size in
+    //! pixels. Cheap to call for every step of a movement. Clusters only.
+    Q_INVOKABLE void setView(double zoom, double centerX, double centerY, double width, double height);
+
+    //! The pictures of a row
+    Q_INVOKABLE QList<QUrl> urls(int row) const;
 
     int photoCount() const;
     bool busy() const;
@@ -117,7 +123,6 @@ public:
 
 Q_SIGNALS:
     void groupingChanged();
-    void clusterZoomChanged();
     void photoCountChanged();
     void busyChanged();
 
@@ -126,11 +131,20 @@ private:
         QString name;
         double latitude = 0;
         double longitude = 0;
-        QStringList paths;
+        QString firstPath;
+        QList<int> photos; // in GeoPhotoIndex::photos()
         bool operator==(const Entry &) const = default;
     };
 
+    struct Cluster {
+        double x = 0; // the middle of its pictures, in world units
+        double y = 0;
+        QList<int> photos;
+    };
+
     void rebuild();
+    void buildClusters();
+    void showClustersInView();
     void update(const QList<Entry> &entries);
     void sortEntries(QList<Entry> &entries) const;
 
@@ -138,6 +152,9 @@ private:
     double m_originLatitude = 0;
     double m_originLongitude = 0;
     Grouping m_grouping = Clusters;
-    double m_zoom = 2;
+    int m_zoom = 2;
+    QRectF m_view; // in world units
+    QRectF m_covered; // the area whose clusters are rows now
+    QList<Cluster> m_clusters; // of the whole world
     QList<Entry> m_entries;
 };

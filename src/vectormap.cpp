@@ -7,6 +7,7 @@
 
 #include <QFont>
 #include <QPainter>
+#include <QPainterPath>
 #include <QtEndian>
 
 #include <zlib.h>
@@ -95,10 +96,11 @@ struct Feature {
     int type = 0;
 };
 
-QPainterPath toPath(const Feature &feature, double extent)
+// The points of a feature, in tile units. A point feature gives one line with one point.
+template<typename Line>
+QList<Line> toLines(const Feature &feature, double extent)
 {
-    QPainterPath path;
-    path.setFillRule(Qt::OddEvenFill);
+    QList<Line> lines;
     int x = 0;
     int y = 0;
     const auto &g = feature.geometry;
@@ -107,17 +109,21 @@ QPainterPath toPath(const Feature &feature, double extent)
         const quint32 count = g.at(i) >> 3;
         ++i;
         if (command == 7) {
-            path.closeSubpath();
+            if (!lines.isEmpty()) {
+                lines.last().closed = true;
+            }
             continue;
         }
         for (quint32 n = 0; n < count && i + 1 < g.size(); ++n, i += 2) {
             x += int(g.at(i) >> 1) ^ -int(g.at(i) & 1);
             y += int(g.at(i + 1) >> 1) ^ -int(g.at(i + 1) & 1);
-            const QPointF point(x / extent, y / extent);
-            command == 1 ? path.moveTo(point) : path.lineTo(point);
+            if (command == 1 || lines.isEmpty()) {
+                lines << Line();
+            }
+            lines.last().points << QPointF(x / extent, y / extent);
         }
     }
-    return path;
+    return lines;
 }
 
 // Position of a tile along the Hilbert curve the archive is ordered by
@@ -317,12 +323,15 @@ VectorMap::Tile VectorMap::decode(const QByteArray &data)
                 if (feature.type != 1 || feature.geometry.size() < 3) {
                     continue;
                 }
-                const QPainterPath at = toPath(feature, extent);
+                const auto at = toLines<Shape::Line>(feature, extent);
+                if (at.isEmpty()) {
+                    continue;
+                }
                 QString text = property("name:en");
                 if (text.isEmpty()) {
                     text = property("name");
                 }
-                const QPointF point(at.elementAt(0).x, at.elementAt(0).y);
+                const QPointF point = at.first().points.first();
                 // A point in a tile's margin belongs to the tile next to it
                 if (!text.isEmpty() && point.x() >= 0 && point.x() < 1 && point.y() >= 0 && point.y() < 1) {
                     tile.labels << Label{point, text, kind, property("population_rank").toInt()};
@@ -346,7 +355,17 @@ VectorMap::Tile VectorMap::decode(const QByteArray &data)
             } else {
                 continue;
             }
-            tile.shapes << Shape{shape, toPath(feature, extent)};
+            Shape entry{shape, toLines<Shape::Line>(feature, extent), {}};
+            QPointF low(1e9, 1e9);
+            QPointF high(-1e9, -1e9);
+            for (const Shape::Line &line : std::as_const(entry.lines)) {
+                for (const QPointF &point : line.points) {
+                    low = QPointF(std::min(low.x(), point.x()), std::min(low.y(), point.y()));
+                    high = QPointF(std::max(high.x(), point.x()), std::max(high.y(), point.y()));
+                }
+            }
+            entry.bounds = QRectF(low, high);
+            tile.shapes << entry;
         }
     }
     std::stable_sort(tile.shapes.begin(), tile.shapes.end(), [](const Shape &a, const Shape &b) {
@@ -355,24 +374,29 @@ VectorMap::Tile VectorMap::decode(const QByteArray &data)
     return tile;
 }
 
-const VectorMap::Tile *VectorMap::tile(int z, int x, int y)
+std::shared_ptr<const VectorMap::Tile> VectorMap::tile(int z, int x, int y)
 {
     const quint64 id = tileId(z, x, y);
-    if (Tile *cached = m_tiles.object(id)) {
-        return cached;
+    QByteArray data;
+    {
+        QMutexLocker lock(&m_mutex);
+        if (const auto *cached = m_tiles.object(id)) {
+            return *cached;
+        }
+        data = tileData(z, x, y);
     }
-    const QByteArray data = tileData(z, x, y);
     if (data.isEmpty()) {
         return nullptr;
     }
-    Tile *decoded = new Tile(decode(data));
-    m_tiles.insert(id, decoded);
-    return m_tiles.object(id);
+    // Two threads may decode the same tile at once, which is harmless and rare
+    const auto decoded = std::make_shared<const Tile>(decode(data));
+    QMutexLocker lock(&m_mutex);
+    m_tiles.insert(id, new std::shared_ptr<const Tile>(decoded));
+    return decoded;
 }
 
 QImage VectorMap::render(int z, int x, int y, int size)
 {
-    QMutexLocker lock(&m_mutex);
     if (!m_valid || z < 0 || z > 20 || x < 0 || y < 0 || x >= (1 << z) || y >= (1 << z) || size <= 0) {
         return {};
     }
@@ -381,7 +405,7 @@ QImage VectorMap::render(int z, int x, int y, int size)
     const int parts = 1 << (z - depth);
     const int dx = x / parts;
     const int dy = y / parts;
-    const Tile *data = tile(depth, dx, dy);
+    const std::shared_ptr<const Tile> data = tile(depth, dx, dy);
     if (!data) {
         return {};
     }
@@ -393,26 +417,69 @@ QImage VectorMap::render(int z, int x, int y, int size)
 
     const double scale = double(size) * parts;
     const QPointF origin(-(x % parts) * double(size), -(y % parts) * double(size));
-    painter.save();
-    painter.translate(origin);
-    painter.scale(scale, scale);
+    // What can be seen, with room for the width of a line
+    const QRectF seen = QRectF(image.rect()).adjusted(-4, -4, 4, 4);
+    const auto onImage = [&](const QPointF &point) {
+        return origin + point * scale;
+    };
     for (const Shape &shape : data->shapes) {
+        const QRectF bounds(onImage(shape.bounds.topLeft()), onImage(shape.bounds.bottomRight()));
+        // Not intersects(): that finds nothing in a straight line, which has no area
+        if (bounds.right() < seen.left() || bounds.left() > seen.right() || bounds.bottom() < seen.top() || bounds.top() > seen.bottom()) {
+            continue;
+        }
+        // A speck, too small to see
+        if (shape.kind != Shape::Land && bounds.width() < 1 && bounds.height() < 1) {
+            continue;
+        }
+
+        // The archive has about eight points to a pixel, which cost time and cannot be seen
+        QPainterPath path;
+        path.setFillRule(Qt::OddEvenFill);
+        // Every road of a tile can be one shape. Drawing lines a few at a time is much faster, as
+        // the time to draw a path grows faster than its length.
+        QList<QPainterPath> pieces;
+        for (const Shape::Line &line : shape.lines) {
+            if (shape.kind >= Shape::River && path.elementCount() > 40) {
+                pieces << path;
+                path = QPainterPath();
+            }
+            QPointF last;
+            for (qsizetype i = 0; i < line.points.size(); ++i) {
+                const QPointF point = onImage(line.points.at(i));
+                if (i == 0) {
+                    path.moveTo(point);
+                } else if (std::abs(point.x() - last.x()) + std::abs(point.y() - last.y()) < 0.7 && i + 1 < line.points.size()) {
+                    continue;
+                } else {
+                    path.lineTo(point);
+                }
+                last = point;
+            }
+            if (line.closed) {
+                path.closeSubpath();
+            }
+        }
+        pieces << path;
+
+        // Plain joins: at two pixels wide round ones look the same and take longer
         const auto line = [&](QRgb colour, double width, Qt::PenStyle style = Qt::SolidLine) {
-            QPen pen(QColor(colour), width, style, Qt::RoundCap, Qt::RoundJoin);
-            pen.setCosmetic(true);
-            painter.strokePath(shape.path, pen);
+            const QPen pen(QColor(colour), width, style, style == Qt::SolidLine ? Qt::SquareCap : Qt::FlatCap, Qt::BevelJoin);
+            for (const QPainterPath &piece : std::as_const(pieces)) {
+                painter.strokePath(piece, pen);
+            }
         };
         switch (shape.kind) {
         case Shape::Land:
-            painter.fillPath(shape.path, QColor(0x1f1f1f));
+            painter.fillPath(path, QColor(0x1f1f1f));
             // Hides the hairline between neighbouring polygons
             line(0x1f1f1f, 1);
             break;
         case Shape::Green:
-            painter.fillPath(shape.path, QColor(0x1c2421));
+            painter.fillPath(path, QColor(0x1c2421));
             break;
         case Shape::Water:
-            painter.fillPath(shape.path, QColor(0x31353f));
+            painter.fillPath(path, QColor(0x31353f));
             break;
         case Shape::River:
             line(0x31353f, 1.5);
@@ -431,7 +498,6 @@ QImage VectorMap::render(int z, int x, int y, int size)
             break;
         }
     }
-    painter.restore();
 
     // Names from this tile and those around it, so that one crossing the edge is drawn on both sides
     struct Placed {
@@ -440,19 +506,18 @@ QImage VectorMap::render(int z, int x, int y, int size)
     };
     QList<Placed> labels;
     const int across = 1 << depth;
-    QList<Tile> around; // copies: reading one tile may push another out of the cache
-    around.reserve(9);
+    QList<std::shared_ptr<const Tile>> around; // held while their labels are in use
     for (int oy = -1; oy <= 1; ++oy) {
         for (int ox = -1; ox <= 1; ++ox) {
             if (dy + oy < 0 || dy + oy >= across) {
                 continue;
             }
-            const Tile *next = tile(depth, (dx + ox + across) % across, dy + oy);
+            const auto next = tile(depth, (dx + ox + across) % across, dy + oy);
             if (!next) {
                 continue;
             }
-            around << *next;
-            for (const Label &label : std::as_const(around.last().labels)) {
+            around << next;
+            for (const Label &label : next->labels) {
                 labels << Placed{origin + QPointF((label.at.x() + ox) * scale, (label.at.y() + oy) * scale), &label};
             }
         }

@@ -4,8 +4,6 @@
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
-import QtLocation
-import QtPositioning
 import org.kde.kirigami as Kirigami
 
 // Place name, coordinates and a small OpenStreetMap map. Only instantiated when GPS data exists.
@@ -15,7 +13,6 @@ ColumnLayout {
     property double latitude
     property double longitude
 
-    readonly property var coord: QtPositioning.coordinate(latitude, longitude)
     readonly property string osmUrl: "https://www.openstreetmap.org/?mlat=" + latitude + "&mlon=" + longitude
         + "#map=15/" + latitude + "/" + longitude
     property string placeName
@@ -44,70 +41,44 @@ ColumnLayout {
         font: Kirigami.Theme.smallFont
     }
 
-    Plugin {
-        id: osmPlugin
-        name: "osm"
-        PluginParameter {
-            name: "osm.useragent"
-            value: "Koko"
-        }
-        // Plain OpenStreetMap tiles, not the third party providers Qt lists by default
-        PluginParameter {
-            name: "osm.mapping.providersrepository.disabled"
-            value: true
-        }
-        // Keep tiles already seen, on disk and in memory, so zooming back is instant
-        PluginParameter {
-            name: "osm.mapping.cache.disk.size"
-            value: 524288000 // 500 MiB
-        }
-        PluginParameter {
-            name: "osm.mapping.cache.memory.size"
-            value: 67108864 // 64 MiB
-        }
-        PluginParameter {
-            name: "osm.mapping.cache.texture.size"
-            value: 67108864
-        }
-        // OpenStreetMap's tile policy does not allow fetching ahead, and it delays what is visible
-        PluginParameter {
-            name: "osm.mapping.prefetching_style"
-            value: "NoPrefetching"
-        }
-    }
-
     Rectangle {
         Layout.fillWidth: true
         Layout.preferredHeight: Kirigami.Units.gridUnit * 10
         color: Kirigami.Theme.backgroundColor
         clip: true
 
-        WorldBackground {
-            anchors.fill: parent
-            map: map
-        }
-
-        Map {
+        GalleryMap {
             id: map
             anchors.fill: parent
-            color: "transparent"
-            plugin: osmPlugin
-            center: root.coord
-            zoomLevel: 14
             // Static preview: don't steal wheel/drag from the scrolling pane
-            enabled: false
+            interactive: false
 
-            MapQuickItem {
-                coordinate: root.coord
-                anchorPoint.x: pin.width / 2
-                anchorPoint.y: pin.height
-                sourceItem: Kirigami.Icon {
-                    id: pin
-                    source: "mark-location"
-                    width: Kirigami.Units.iconSizes.medium
-                    height: width
-                    color: Kirigami.Theme.negativeTextColor
+            function showPlace(): void {
+                show(root.latitude, root.longitude, 14);
+            }
+
+            Component.onCompleted: showPlace()
+            onWidthChanged: showPlace()
+            onHeightChanged: showPlace()
+
+            Connections {
+                target: root
+                function onLatitudeChanged(): void {
+                    map.showPlace();
                 }
+                function onLongitudeChanged(): void {
+                    map.showPlace();
+                }
+            }
+
+            // The tip of the pin is on the spot, in the middle of the map
+            Kirigami.Icon {
+                x: Math.round((parent.width - width) / 2)
+                y: Math.round(parent.height / 2 - height)
+                source: "mark-location"
+                width: Kirigami.Units.iconSizes.medium
+                height: width
+                color: Kirigami.Theme.negativeTextColor
             }
         }
 

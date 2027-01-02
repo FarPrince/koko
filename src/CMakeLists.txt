@@ -30,8 +30,10 @@ qt_add_library(koko_static STATIC
     navigationactions.h
     contactnames.h
     contactnames.cpp
-    localmap.h
-    localmap.cpp
+    maptiles.h
+    maptiles.cpp
+    tilemap.h
+    tilemap.cpp
     vectormap.cpp
     devicepixelratiohelper.cpp
     checkerboardimageprovider.cpp
@@ -95,7 +97,6 @@ target_link_libraries(koko_static PUBLIC
     LibExiv2::LibExiv2
     ZLIB::ZLIB
     KQuickImageEditor
-    Qt::Location
     Qt::Network
 )
 
@@ -162,7 +163,7 @@ ecm_target_qml_sources(koko_static SOURCES
     qml/LocationsPage.qml
     qml/FavoritesPage.qml
     qml/VideosPage.qml
-    qml/WorldBackground.qml
+    qml/GalleryMap.qml
     qml/PictureBrowser.qml
     qml/FolderMosaic.qml
     qml/PeoplePage.qml
