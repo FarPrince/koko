@@ -245,22 +245,25 @@ Kirigami.Page {
             ColumnLayout {
                 anchors { right: parent.right; top: parent.top; margins: Kirigami.Units.largeSpacing }
 
-                Controls.RoundButton {
+                Koko.FlatButton {
                     icon.name: "zoom-in-symbolic"
                     onClicked: map.zoomBy(1)
-                    Controls.ToolTip.text: i18nc("@info:tooltip", "Zoom in")
+                    text: i18nc("@info:tooltip", "Zoom in")
+                    Controls.ToolTip.text: text
                     Controls.ToolTip.visible: hovered
                 }
-                Controls.RoundButton {
+                Koko.FlatButton {
                     icon.name: "zoom-out-symbolic"
                     onClicked: map.zoomBy(-1)
-                    Controls.ToolTip.text: i18nc("@info:tooltip", "Zoom out")
+                    text: i18nc("@info:tooltip", "Zoom out")
+                    Controls.ToolTip.text: text
                     Controls.ToolTip.visible: hovered
                 }
-                Controls.RoundButton {
+                Koko.FlatButton {
                     icon.name: "zoom-fit-best-symbolic"
                     onClicked: page.fitAll()
-                    Controls.ToolTip.text: i18nc("@info:tooltip", "Show all pictures")
+                    text: i18nc("@info:tooltip", "Show all pictures")
+                    Controls.ToolTip.text: text
                     Controls.ToolTip.visible: hovered
                 }
             }

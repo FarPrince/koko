@@ -44,7 +44,7 @@ Kirigami.OverlayDrawer {
     readonly property var destinations: [
         { icon: "image-x-generic-symbolic", label: i18nc("@action:button Navigation destination", "Pictures") },
         { icon: "folder-symbolic", label: i18nc("@action:button Navigation destination", "Folders") },
-        { icon: "view-grid-symbolic", label: i18nc("@action:button Navigation destination", "Collections") }
+        { icon: "view-list-icons-symbolic", label: i18nc("@action:button Navigation destination", "Collections") }
     ]
 
     contentItem: Item {

@@ -38,7 +38,7 @@ Loader {
                     onTriggered: root.mainWindow.openDestination(1)
                 },
                 Kirigami.Action {
-                    icon.name: "view-grid-symbolic"
+                    icon.name: "view-list-icons-symbolic"
                     text: i18nc("@action:button Navigation destination", "Collections")
                     checked: root.mainWindow.currentDestination === 2
                     onTriggered: root.mainWindow.openDestination(2)

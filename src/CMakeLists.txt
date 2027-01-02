@@ -169,6 +169,7 @@ ecm_target_qml_sources(koko_static SOURCES
     qml/FavoritesPage.qml
     qml/VideosPage.qml
     qml/GalleryMap.qml
+    qml/FlatButton.qml
     qml/PictureBrowser.qml
     qml/Reveal.qml
     qml/FolderMosaic.qml
